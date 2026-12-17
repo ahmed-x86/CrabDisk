@@ -174,7 +174,6 @@ jobs:
   build-void-musl:
     name: build (void musl, ${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
-    container: ghcr.io/void-linux/void-musl-full:latest
     strategy:
       fail-fast: false
       matrix:
@@ -184,22 +183,21 @@ jobs:
           - arch: arm64
             runner: ubuntu-22.04-arm
     steps:
-      - name: Install git
-        run: |
-          xbps-install -Syu xbps
-          xbps-install -y git
-
-      - name: Install build dependencies
-        run: |
-          xbps-install -y \
-            base-devel rust cargo pkg-config fontconfig-devel freetype-devel \
-            libxkbcommon-devel wayland-devel libX11-devel libxcb-devel MesaLib-devel
-
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build
-        run: cargo build --release --locked -p app
+      # The musl image cannot run the glibc-linked Node.js used by GitHub
+      # actions, so it is only used for the build itself.
+      - name: Build in Void musl container
+        run: |
+          docker run --rm -v "$PWD":/src -w /src \
+            ghcr.io/void-linux/void-musl-full:latest sh -c '
+              xbps-install -Syu xbps &&
+              xbps-install -y base-devel rust cargo pkg-config fontconfig-devel \
+                freetype-devel libxkbcommon-devel wayland-devel libX11-devel \
+                libxcb-devel MesaLib-devel &&
+              cargo build --release --locked -p app
+            '
 
       - name: Package
         run: |
