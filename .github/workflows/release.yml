@@ -69,6 +69,88 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  build-arch:
+    name: build (archlinux)
+    runs-on: ubuntu-22.04
+    container: archlinux:base-devel
+    steps:
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            pkg-config fontconfig freetype2 libxkbcommon wayland libx11 libxcb mesa rust
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: cargo build --release --locked -p app
+
+      - name: Package
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          NAME="${BIN_NAME}-${VERSION}-archlinux-x86_64"
+          mkdir -p "dist/${NAME}"
+          cp "target/release/${BIN_NAME}" "dist/${NAME}/"
+          cp README.md "dist/${NAME}/"
+          tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
+          rm -rf "dist/${NAME}"
+          ls -l dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: crabdisk-archlinux
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  build-void:
+    name: build (void glibc, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    container: ghcr.io/void-linux/void-glibc-full:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    steps:
+      - name: Install git
+        run: |
+          xbps-install -Syu xbps
+          xbps-install -y git
+
+      - name: Install build dependencies
+        run: |
+          xbps-install -y \
+            base-devel rust cargo pkg-config fontconfig-devel freetype-devel \
+            libxkbcommon-devel wayland-devel libX11-devel libxcb-devel MesaLib-devel
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: cargo build --release --locked -p app
+
+      - name: Package
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          NAME="${BIN_NAME}-${VERSION}-void-glibc-${{ matrix.arch }}"
+          mkdir -p "dist/${NAME}"
+          cp "target/release/${BIN_NAME}" "dist/${NAME}/"
+          cp README.md "dist/${NAME}/"
+          tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
+          rm -rf "dist/${NAME}"
+          ls -l dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: crabdisk-void-glibc-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
   release:
     name: Publish release
     needs: build
