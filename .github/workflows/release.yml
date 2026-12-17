@@ -52,7 +52,7 @@ jobs:
 
       - name: Package portable tarball
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           NAME="${BIN_NAME}-${VERSION}-linux-${{ matrix.arch }}"
           mkdir -p dist "dist/${NAME}"
           cp "target/release/${BIN_NAME}" "dist/${NAME}/"
@@ -62,7 +62,7 @@ jobs:
 
       - name: Package deb
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           DPKG_ARCH="${{ matrix.deb }}"
           mkdir -p pkg-deb/DEBIAN pkg-deb/usr/bin pkg-deb/usr/share/doc/crabdisk
           install -m755 "target/release/${BIN_NAME}" pkg-deb/usr/bin/
@@ -110,7 +110,7 @@ jobs:
 
       - name: Package (pacman)
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           mkdir -p dist pkg/usr/bin pkg/usr/share/doc/crabdisk
           install -m755 "target/release/${BIN_NAME}" pkg/usr/bin/
           cp README.md pkg/usr/share/doc/crabdisk/
@@ -176,7 +176,7 @@ jobs:
 
       - name: Package (rpm)
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           mkdir -p dist rpmbuild/SPECS rpmbuild/SOURCES rpmbuild/BUILD rpmbuild/RPMS
           cp "target/release/${BIN_NAME}" "rpmbuild/SOURCES/${BIN_NAME}"
           cat > rpmbuild/SPECS/crabdisk.spec <<EOF
@@ -244,7 +244,7 @@ jobs:
 
       - name: Package (xbps)
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           mkdir -p dist pkg/usr/bin pkg/usr/share/doc/crabdisk
           install -m755 "target/release/${BIN_NAME}" pkg/usr/bin/
           cp README.md pkg/usr/share/doc/crabdisk/
@@ -284,7 +284,7 @@ jobs:
       - name: Build and package in Void musl container
         run: |
           docker run --rm -v "$PWD":/src -w /src \
-            -e VERSION="${GITHUB_REF_NAME#v}" \
+            -e VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1) \
             -e REPO="${GITHUB_REPOSITORY}" \
             -e VARCH="${{ matrix.varch }}" \
             ghcr.io/void-linux/void-musl-full:latest sh -c '
