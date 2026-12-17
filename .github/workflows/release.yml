@@ -77,7 +77,7 @@ jobs:
       - name: Install build dependencies
         run: |
           pacman -Syu --noconfirm --needed \
-            pkg-config fontconfig freetype2 libxkbcommon wayland libx11 libxcb mesa rust
+            pkg-config fontconfig freetype2 libxkbcommon wayland libx11 libxcb mesa rust zstd
 
       - name: Checkout
         uses: actions/checkout@v4
@@ -85,22 +85,42 @@ jobs:
       - name: Build
         run: cargo build --release --locked -p app
 
-      - name: Package
+      - name: Package (pacman)
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          NAME="${BIN_NAME}-${VERSION}-archlinux-x86_64"
-          mkdir -p "dist/${NAME}"
-          cp "target/release/${BIN_NAME}" "dist/${NAME}/"
-          cp README.md "dist/${NAME}/"
-          tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
-          rm -rf "dist/${NAME}"
+          mkdir -p dist pkg/usr/bin pkg/usr/share/doc/crabdisk
+          install -m755 "target/release/${BIN_NAME}" pkg/usr/bin/
+          cp README.md pkg/usr/share/doc/crabdisk/
+          SIZE=$(du -sb pkg/usr | cut -f1)
+          cat > pkg/.PKGINFO <<EOF
+          pkgname = ${BIN_NAME}
+          pkgbase = ${BIN_NAME}
+          pkgver = ${VERSION}-1
+          pkgdesc = Minimal disk health viewer for Linux, built with Rust and Slint
+          url = https://github.com/${GITHUB_REPOSITORY}
+          builddate = $(date +%s)
+          packager = GitHub Actions
+          size = ${SIZE}
+          arch = x86_64
+          depend = glibc
+          depend = gcc-libs
+          depend = fontconfig
+          depend = freetype2
+          depend = smartmontools
+          optdepend = polkit
+          EOF
+          (cd pkg && bsdtar -czf .MTREE --format=mtree \
+            --options='!all,use-set,type,uid,gid,mode,time,size,md5,sha256,link' \
+            .PKGINFO usr)
+          (cd pkg && tar --zstd -cf "../dist/${BIN_NAME}-${VERSION}-1-x86_64.pkg.tar.zst" \
+            .PKGINFO .MTREE usr)
           ls -l dist
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: crabdisk-archlinux
-          path: dist/*.tar.gz
+          path: dist/*.pkg.tar.zst
           if-no-files-found: error
 
   build-void:
@@ -151,9 +171,57 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  build-void-musl:
+    name: build (void musl, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    container: ghcr.io/void-linux/void-musl-full:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    steps:
+      - name: Install git
+        run: |
+          xbps-install -Syu xbps
+          xbps-install -y git
+
+      - name: Install build dependencies
+        run: |
+          xbps-install -y \
+            base-devel rust cargo pkg-config fontconfig-devel freetype-devel \
+            libxkbcommon-devel wayland-devel libX11-devel libxcb-devel MesaLib-devel
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: cargo build --release --locked -p app
+
+      - name: Package
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          NAME="${BIN_NAME}-${VERSION}-void-musl-${{ matrix.arch }}"
+          mkdir -p "dist/${NAME}"
+          cp "target/release/${BIN_NAME}" "dist/${NAME}/"
+          cp README.md "dist/${NAME}/"
+          tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
+          rm -rf "dist/${NAME}"
+          ls -l dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: crabdisk-void-musl-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
   release:
     name: Publish release
-    needs: build
+    needs: [build, build-arch, build-void, build-void-musl]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-22.04
     steps:
@@ -163,12 +231,39 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Write download table
+        run: |
+          {
+            echo "| Name | Format | Arch | Size | SHA256 |"
+            echo "| --- | --- | --- | --- | --- |"
+            for path in $(ls -1 dist | sort); do
+              case "$path" in
+                *x86_64*) arch="x86_64" ;;
+                *arm64*) arch="arm64" ;;
+                *) arch="-" ;;
+              esac
+              case "$path" in
+                *.pkg.tar.zst) format="pkg.tar.zst" ;;
+                *.tar.gz) format="tar.gz" ;;
+                *) format="-" ;;
+              esac
+              size=$(du -h "dist/$path" | cut -f1)
+              sha=$(sha256sum "dist/$path" | cut -d' ' -f1)
+              echo "| $path | $format | $arch | $size | \`$sha\` |"
+            done
+          } > release.md
+          cat release.md
+
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/*.tar.gz \
-            -R "${GITHUB_REPOSITORY}" \
-            --title "${GITHUB_REF_NAME}" --generate-notes \
-          || gh release upload "${GITHUB_REF_NAME}" dist/*.tar.gz \
-            -R "${GITHUB_REPOSITORY}" --clobber
+          if gh release view "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" dist/* -R "${GITHUB_REPOSITORY}" --clobber
+            gh release edit "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" --notes-file release.md
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/* \
+              -R "${GITHUB_REPOSITORY}" \
+              --title "${GITHUB_REF_NAME}" --notes-file release.md
+          fi
+
