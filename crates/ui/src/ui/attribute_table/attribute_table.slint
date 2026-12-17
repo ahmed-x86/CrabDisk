@@ -1,0 +1,309 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme/theme.slint";
+
+export struct AttributeRow {
+    id: string,
+    name: string,
+    value: string,
+    worst: string,
+    threshold: string,
+    raw: string,
+    status: string,
+    failed: bool,
+    warning: bool,
+    alternate: bool,
+}
+
+export component AttributeTable inherits Rectangle {
+    in property <[AttributeRow]> rows;
+    in property <bool> nvme;
+    in property <string> title;
+    in property <bool> show-empty;
+    in property <string> empty-text;
+
+    background: Theme.surface;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    VerticalLayout {
+        padding-top: 16px;
+        padding-bottom: 16px;
+        padding-left: 20px;
+        padding-right: 20px;
+        spacing: 10px;
+
+        Text {
+            text: root.title;
+            color: Theme.text;
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        if root.nvme : Rectangle {
+            height: 32px;
+            background: Theme.table-header-bg;
+            border-radius: Theme.small-radius;
+
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 26px;
+                spacing: 8px;
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    preferred-width: 0px;
+                    clip: true;
+
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Name";
+                        color: Theme.text-faint;
+                        font-size: 0.78rem;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Text {
+                    text: "Value";
+                    color: Theme.text-faint;
+                    font-size: 0.78rem;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    width: 140px;
+                    horizontal-alignment: right;
+                }
+            }
+        }
+
+        if !root.nvme : Rectangle {
+            height: 32px;
+            background: Theme.table-header-bg;
+            border-radius: Theme.small-radius;
+
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 26px;
+                spacing: 8px;
+
+                Text {
+                    text: "ID";
+                    color: Theme.text-faint;
+                    font-size: 0.78rem;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    width: 36px;
+                }
+
+                Rectangle {
+                    horizontal-stretch: 3;
+                    preferred-width: 0px;
+                    clip: true;
+
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Attribute";
+                        color: Theme.text-faint;
+                        font-size: 0.78rem;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Text {
+                    text: "Value";
+                    color: Theme.text-faint;
+                    font-size: 0.78rem;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    width: 48px;
+                    horizontal-alignment: right;
+                }
+
+                Text {
+                    text: "Worst";
+                    color: Theme.text-faint;
+                    font-size: 0.78rem;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    width: 48px;
+                    horizontal-alignment: right;
+                }
+
+                Text {
+                    text: "Thresh";
+                    color: Theme.text-faint;
+                    font-size: 0.78rem;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    width: 54px;
+                    horizontal-alignment: right;
+                }
+
+                Rectangle {
+                    horizontal-stretch: 2;
+                    preferred-width: 0px;
+                    clip: true;
+
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Raw";
+                        color: Theme.text-faint;
+                        font-size: 0.78rem;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                    }
+                }
+
+                Text {
+                    text: "Status";
+                    color: Theme.text-faint;
+                    font-size: 0.78rem;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    width: 66px;
+                    horizontal-alignment: right;
+                }
+            }
+        }
+
+        if root.show-empty : Text {
+            text: root.empty-text;
+            color: Theme.text-faint;
+            font-size: 0.95rem;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            vertical-stretch: 1;
+        }
+
+        ListView {
+            visible: !root.show-empty;
+            vertical-stretch: 1;
+
+            for row in root.rows : Rectangle {
+                height: 30px;
+                background: row.alternate ? Theme.table-row-alt : Theme.surface;
+
+                if root.nvme : HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 26px;
+                    spacing: 8px;
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        preferred-width: 0px;
+                        clip: true;
+
+                        Text {
+                            width: parent.width;
+                            height: parent.height;
+                            text: row.name;
+                            color: Theme.text-dim;
+                            font-size: 0.85rem;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+
+                    Text {
+                        text: row.value;
+                        color: Theme.text;
+                        font-size: 0.85rem;
+                        vertical-alignment: center;
+                        width: 140px;
+                        horizontal-alignment: right;
+                    }
+                }
+
+                if !root.nvme : HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 26px;
+                    spacing: 8px;
+
+                    Text {
+                        text: row.id;
+                        color: Theme.text-faint;
+                        font-size: 0.85rem;
+                        vertical-alignment: center;
+                        width: 36px;
+                    }
+
+                    Rectangle {
+                        horizontal-stretch: 3;
+                        preferred-width: 0px;
+                        clip: true;
+
+                        Text {
+                            width: parent.width;
+                            height: parent.height;
+                            text: row.name;
+                            color: Theme.text;
+                            font-size: 0.85rem;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+
+                    Text {
+                        text: row.value;
+                        color: Theme.text-dim;
+                        font-size: 0.85rem;
+                        vertical-alignment: center;
+                        width: 48px;
+                        horizontal-alignment: right;
+                    }
+
+                    Text {
+                        text: row.worst;
+                        color: Theme.text-dim;
+                        font-size: 0.85rem;
+                        vertical-alignment: center;
+                        width: 48px;
+                        horizontal-alignment: right;
+                    }
+
+                    Text {
+                        text: row.threshold;
+                        color: Theme.text-dim;
+                        font-size: 0.85rem;
+                        vertical-alignment: center;
+                        width: 54px;
+                        horizontal-alignment: right;
+                    }
+
+                    Rectangle {
+                        horizontal-stretch: 2;
+                        preferred-width: 0px;
+                        clip: true;
+
+                        Text {
+                            width: parent.width;
+                            height: parent.height;
+                            text: row.raw;
+                            color: Theme.text;
+                            font-size: 0.85rem;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                            overflow: elide;
+                        }
+                    }
+
+                    Text {
+                        text: row.status;
+                        color: row.failed ? Theme.bad : (row.warning ? Theme.caution : Theme.text-dim);
+                        font-size: 0.85rem;
+                        font-weight: row.failed || row.warning ? 600 : 400;
+                        vertical-alignment: center;
+                        width: 66px;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+        }
+    }
+}

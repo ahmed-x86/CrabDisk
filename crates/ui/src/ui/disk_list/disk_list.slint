@@ -1,0 +1,129 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme/theme.slint";
+
+export struct DiskRow {
+    device: string,
+    model: string,
+    selected: bool,
+}
+
+export component DiskList inherits Rectangle {
+    in property <[DiskRow]> disks;
+    in property <bool> can-refresh;
+    in property <bool> busy;
+
+    callback refresh();
+    callback select(int);
+    callback open-settings();
+
+    background: Theme.sidebar-bg;
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 8px;
+            height: 36px;
+
+            Text {
+                text: "CrabDisk";
+                color: Theme.text;
+                font-size: 1.5rem;
+                font-weight: 700;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                border-radius: Theme.small-radius;
+                background: settings-touch.has-hover ? Theme.surface-hover : Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+
+                Text {
+                    text: "⚙";
+                    font-family: "DejaVu Sans";
+                    color: Theme.text;
+                    font-size: 1.15rem;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                settings-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.open-settings(); }
+                }
+            }
+
+            Rectangle {
+                width: 76px;
+                height: 34px;
+                border-radius: Theme.small-radius;
+                background: !root.can-refresh ? Theme.surface : (refresh-touch.has-hover ? Theme.accent-hover : Theme.accent);
+
+                Text {
+                    text: "Refresh";
+                    color: root.can-refresh ? Theme.on-accent : Theme.text-faint;
+                    font-size: 0.85rem;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                refresh-touch := TouchArea {
+                    enabled: root.can-refresh;
+                    mouse-cursor: pointer;
+                    clicked => { root.refresh(); }
+                }
+            }
+        }
+
+        if root.busy : Text {
+            text: "Reading…";
+            color: Theme.accent;
+            font-size: 0.85rem;
+        }
+
+        ListView {
+            vertical-stretch: 1;
+
+            for disk[index] in root.disks : Rectangle {
+                height: 58px;
+                border-radius: Theme.small-radius;
+                background: disk.selected ? Theme.surface-hover : (row-touch.has-hover ? Theme.surface : Theme.sidebar-bg);
+
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+
+                        Text {
+                            text: disk.device;
+                            color: Theme.text;
+                            font-size: 0.95rem;
+                            font-weight: 600;
+                        }
+
+                        Text {
+                            text: disk.model;
+                            color: Theme.text-dim;
+                            font-size: 0.8rem;
+                            overflow: elide;
+                        }
+                    }
+                }
+
+                row-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.select(index); }
+                }
+            }
+        }
+    }
+}

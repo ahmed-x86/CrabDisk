@@ -1,0 +1,85 @@
+import { Theme } from "../theme/theme.slint";
+
+export struct InfoRow {
+    label: string,
+    value: string,
+}
+
+export component InfoPanel inherits Rectangle {
+    in property <[InfoRow]> left-rows;
+    in property <[InfoRow]> right-rows;
+
+    background: Theme.surface;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    content := VerticalLayout {
+        padding-top: 16px;
+        padding-bottom: 16px;
+        padding-left: 20px;
+        padding-right: 20px;
+        spacing: 10px;
+
+        Text {
+            text: "Disk Information";
+            color: Theme.text;
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        HorizontalLayout {
+            spacing: 32px;
+
+            VerticalLayout {
+                spacing: 8px;
+                horizontal-stretch: 1;
+
+                for row in root.left-rows : HorizontalLayout {
+                    spacing: 8px;
+
+                    Text {
+                        text: row.label;
+                        color: Theme.text-faint;
+                        font-size: 0.85rem;
+                        width: 110px;
+                    }
+
+                    Text {
+                        text: row.value;
+                        color: Theme.text;
+                        font-size: 0.9rem;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 8px;
+                horizontal-stretch: 1;
+
+                for row in root.right-rows : HorizontalLayout {
+                    spacing: 8px;
+
+                    Text {
+                        text: row.label;
+                        color: Theme.text-faint;
+                        font-size: 0.85rem;
+                        width: 110px;
+                    }
+
+                    Text {
+                        text: row.value;
+                        color: Theme.text;
+                        font-size: 0.9rem;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+
+    height: content.preferred-height;
+}

@@ -1,0 +1,142 @@
+import { Theme } from "theme/theme.slint";
+export { Theme }
+import { DiskList, DiskRow } from "disk_list/disk_list.slint";
+import { HealthCard, HealthStatus } from "health_card/health_card.slint";
+import { InfoPanel, InfoRow } from "info_panel/info_panel.slint";
+import { AttributeTable, AttributeRow } from "attribute_table/attribute_table.slint";
+import { SettingsPage, ThemeRow } from "settings_page/settings_page.slint";
+
+export component MainWindow inherits Window {
+    in property <[DiskRow]> disks;
+    in property <bool> can-refresh;
+    in property <bool> busy;
+
+    in property <bool> has-selection;
+    in property <bool> show-message;
+    in property <string> message;
+    in property <bool> show-placeholder;
+    in property <string> placeholder;
+
+    in property <string> status-text;
+    in property <HealthStatus> status;
+    in property <string> reason;
+    in property <string> temperature;
+
+    in property <[InfoRow]> info-left;
+    in property <[InfoRow]> info-right;
+    in property <[AttributeRow]> attributes;
+    in property <bool> nvme;
+    in property <string> table-title;
+    in property <bool> show-table-empty;
+    in property <string> table-empty-text;
+
+    in property <bool> show-settings;
+    in property <[ThemeRow]> theme-rows;
+    in property <int> selected-preset;
+    in-out property <string> custom-bg;
+    in-out property <string> custom-surface;
+    in-out property <string> custom-text;
+    in-out property <string> custom-accent;
+    in property <bool> custom-active;
+    in property <bool> show-custom-error;
+    in property <string> custom-error;
+
+    callback refresh();
+    callback select-disk(int);
+    callback open-settings();
+    callback close-settings();
+    callback select-preset(int);
+    callback apply-custom(string, string, string, string);
+
+    title: "CrabDisk";
+    preferred-width: 1040px;
+    preferred-height: 740px;
+    min-width: 900px;
+    min-height: 560px;
+    background: Theme.window-bg;
+
+    if !root.show-settings : HorizontalLayout {
+        DiskList {
+            width: 280px;
+            disks: root.disks;
+            can-refresh: root.can-refresh;
+            busy: root.busy;
+            refresh => { root.refresh(); }
+            select(index) => { root.select-disk(index); }
+            open-settings => { root.open-settings(); }
+        }
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 16px;
+
+            if root.show-message : Rectangle {
+                height: 42px;
+                background: Theme.banner-bg;
+                border-radius: Theme.small-radius;
+                border-width: 1px;
+                border-color: Theme.banner-border;
+
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+
+                    Text {
+                        text: root.message;
+                        color: Theme.banner-text;
+                        font-size: 0.9rem;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            if root.show-placeholder : Text {
+                text: root.placeholder;
+                color: Theme.text-faint;
+                font-size: 1.1rem;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                vertical-stretch: 1;
+            }
+
+            if root.has-selection : HealthCard {
+                height: 112px;
+                status: root.status;
+                status-text: root.status-text;
+                reason: root.reason;
+                temperature: root.temperature;
+            }
+
+            if root.has-selection : InfoPanel {
+                left-rows: root.info-left;
+                right-rows: root.info-right;
+            }
+
+            if root.has-selection : AttributeTable {
+                vertical-stretch: 1;
+                rows: root.attributes;
+                nvme: root.nvme;
+                title: root.table-title;
+                show-empty: root.show-table-empty;
+                empty-text: root.table-empty-text;
+            }
+        }
+    }
+
+    if root.show-settings : SettingsPage {
+        theme-rows: root.theme-rows;
+        selected-preset: root.selected-preset;
+        custom-bg <=> root.custom-bg;
+        custom-surface <=> root.custom-surface;
+        custom-text <=> root.custom-text;
+        custom-accent <=> root.custom-accent;
+        custom-active: root.custom-active;
+        show-custom-error: root.show-custom-error;
+        custom-error: root.custom-error;
+        back => { root.close-settings(); }
+        select-preset(index) => { root.select-preset(index); }
+        apply-custom(bg, surface, text, accent) => { root.apply-custom(bg, surface, text, accent); }
+    }
+}

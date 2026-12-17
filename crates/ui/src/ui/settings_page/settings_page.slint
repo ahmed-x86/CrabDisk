@@ -1,0 +1,366 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme/theme.slint";
+
+export struct ThemePreset {
+    empty: bool,
+    index: int,
+    name: string,
+    background: color,
+    surface: color,
+    surface-hover: color,
+    accent: color,
+    text: color,
+    border: color,
+}
+
+export struct ThemeRow {
+    first: ThemePreset,
+    second: ThemePreset,
+    third: ThemePreset,
+}
+
+component PresetCard inherits Rectangle {
+    in property <ThemePreset> preset;
+    in property <bool> selected;
+
+    callback select(int);
+
+    horizontal-stretch: 1;
+    height: 84px;
+    border-radius: 10px;
+    background: root.preset.empty ? transparent : root.preset.background;
+    border-width: root.preset.empty ? 0px : (root.selected ? 2px : 1px);
+    border-color: root.selected ? Theme.accent : root.preset.border;
+
+    if !root.preset.empty : VerticalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 10px;
+        alignment: start;
+
+        Text {
+            text: root.preset.name;
+            color: root.preset.text;
+            font-size: 0.95rem;
+            font-weight: 700;
+            overflow: elide;
+        }
+
+        HorizontalLayout {
+            spacing: 6px;
+            height: 18px;
+            alignment: start;
+
+            Rectangle {
+                width: 40px;
+                height: 18px;
+                border-radius: 9px;
+                background: root.preset.accent;
+            }
+
+            Rectangle {
+                width: 26px;
+                height: 18px;
+                border-radius: 9px;
+                background: root.preset.surface;
+            }
+
+            Rectangle {
+                width: 26px;
+                height: 18px;
+                border-radius: 9px;
+                background: root.preset.surface-hover;
+            }
+
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                background: root.preset.text;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        enabled: !root.preset.empty;
+        mouse-cursor: pointer;
+        clicked => { root.select(root.preset.index); }
+    }
+}
+
+component HexField inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> value;
+
+    callback submitted();
+
+    horizontal-stretch: 1;
+    spacing: 5px;
+
+    Text {
+        text: root.label;
+        color: Theme.text-faint;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    input-box := Rectangle {
+        height: 36px;
+        background: Theme.window-bg;
+        border-radius: Theme.small-radius;
+        border-width: 1px;
+        border-color: hex-input.has-focus ? Theme.accent : Theme.border;
+
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+
+            hex-input := TextInput {
+                text <=> root.value;
+                color: Theme.text;
+                font-size: 0.9rem;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                selection-background-color: Theme.accent;
+                selection-foreground-color: Theme.on-accent;
+                accepted => { root.submitted(); }
+            }
+        }
+    }
+}
+
+export component SettingsPage inherits Rectangle {
+    in property <[ThemeRow]> theme-rows;
+    in property <int> selected-preset;
+    in-out property <string> custom-bg;
+    in-out property <string> custom-surface;
+    in-out property <string> custom-text;
+    in-out property <string> custom-accent;
+    in property <bool> custom-active;
+    in property <bool> show-custom-error;
+    in property <string> custom-error;
+
+    callback back();
+    callback select-preset(int);
+    callback apply-custom(string, string, string, string);
+
+    background: Theme.window-bg;
+
+    VerticalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        padding-top: 20px;
+        padding-bottom: 20px;
+        spacing: 16px;
+
+        HorizontalLayout {
+            height: 40px;
+            spacing: 14px;
+
+            Rectangle {
+                width: 96px;
+                height: 36px;
+                border-radius: Theme.small-radius;
+                background: back-touch.has-hover ? Theme.surface-hover : Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+
+                Text {
+                    text: "← Back";
+                    color: Theme.text;
+                    font-size: 0.9rem;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                back-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.back(); }
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+
+                Text {
+                    text: "Settings";
+                    color: Theme.text;
+                    font-size: 1.5rem;
+                    font-weight: 700;
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+
+        Rectangle {
+            height: custom-content.preferred-height;
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: root.custom-active ? Theme.accent : Theme.border;
+
+            custom-content := VerticalLayout {
+                padding-left: 18px;
+                padding-right: 18px;
+                padding-top: 14px;
+                padding-bottom: 14px;
+                spacing: 12px;
+
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    Text {
+                        text: "Custom theme";
+                        color: Theme.text;
+                        font-size: 1.05rem;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+
+                    if root.custom-active : Text {
+                        text: "Active";
+                        color: Theme.accent;
+                        font-size: 0.8rem;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 12px;
+
+                    HexField {
+                        label: "Background";
+                        value <=> root.custom-bg;
+                        submitted => { root.apply-custom(root.custom-bg, root.custom-surface, root.custom-text, root.custom-accent); }
+                    }
+
+                    HexField {
+                        label: "Surface";
+                        value <=> root.custom-surface;
+                        submitted => { root.apply-custom(root.custom-bg, root.custom-surface, root.custom-text, root.custom-accent); }
+                    }
+
+                    HexField {
+                        label: "Text";
+                        value <=> root.custom-text;
+                        submitted => { root.apply-custom(root.custom-bg, root.custom-surface, root.custom-text, root.custom-accent); }
+                    }
+
+                    HexField {
+                        label: "Accent";
+                        value <=> root.custom-accent;
+                        submitted => { root.apply-custom(root.custom-bg, root.custom-surface, root.custom-text, root.custom-accent); }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 12px;
+
+                    if root.show-custom-error : Text {
+                        text: root.custom-error;
+                        color: Theme.bad;
+                        font-size: 0.85rem;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+
+                    if !root.show-custom-error : Text {
+                        text: "Enter colors as hex, for example #1e1e2e.";
+                        color: Theme.text-faint;
+                        font-size: 0.82rem;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+
+                    Rectangle {
+                        width: 168px;
+                        height: 34px;
+                        border-radius: Theme.small-radius;
+                        background: apply-touch.has-hover ? Theme.accent-hover : Theme.accent;
+
+                        Text {
+                            text: "Apply custom theme";
+                            color: Theme.on-accent;
+                            font-size: 0.86rem;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        apply-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.apply-custom(root.custom-bg, root.custom-surface, root.custom-text, root.custom-accent); }
+                        }
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Text {
+                text: "Themes";
+                color: Theme.text;
+                font-size: 1.05rem;
+                font-weight: 600;
+            }
+
+            Text {
+                text: "Click a theme to apply it.";
+                color: Theme.text-faint;
+                font-size: 0.85rem;
+                vertical-alignment: center;
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+
+        ListView {
+            vertical-stretch: 1;
+
+            for row in root.theme-rows : Rectangle {
+                height: 96px;
+
+                HorizontalLayout {
+                    padding-right: 18px;
+                    padding-bottom: 12px;
+                    spacing: 12px;
+
+                    PresetCard {
+                        preset: row.first;
+                        selected: root.selected-preset == row.first.index;
+                        select(index) => { root.select-preset(index); }
+                    }
+
+                    PresetCard {
+                        preset: row.second;
+                        selected: root.selected-preset == row.second.index;
+                        select(index) => { root.select-preset(index); }
+                    }
+
+                    PresetCard {
+                        preset: row.third;
+                        selected: root.selected-preset == row.third.index;
+                        select(index) => { root.select-preset(index); }
+                    }
+                }
+            }
+        }
+    }
+}

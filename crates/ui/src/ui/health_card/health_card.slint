@@ -1,0 +1,84 @@
+import { Theme } from "../theme/theme.slint";
+
+export enum HealthStatus {
+    unknown,
+    good,
+    caution,
+    bad,
+}
+
+export component HealthCard inherits Rectangle {
+    in property <HealthStatus> status;
+    in property <string> status-text;
+    in property <string> reason;
+    in property <string> temperature;
+
+    background: Theme.surface;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    pure function status-color(status: HealthStatus) -> color {
+        if status == HealthStatus.good {
+            return Theme.good;
+        }
+        if status == HealthStatus.caution {
+            return Theme.caution;
+        }
+        if status == HealthStatus.bad {
+            return Theme.bad;
+        }
+        return Theme.unknown;
+    }
+
+    HorizontalLayout {
+        padding: 20px;
+        spacing: 18px;
+
+        Rectangle {
+            width: 8px;
+            background: status-color(root.status);
+            border-radius: 4px;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            horizontal-stretch: 1;
+
+            Text {
+                text: root.status-text;
+                color: status-color(root.status);
+                font-size: 1.8rem;
+                font-weight: 700;
+            }
+
+            Text {
+                text: root.reason;
+                color: Theme.text-dim;
+                font-size: 0.95rem;
+                wrap: word-wrap;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+
+            Text {
+                text: "TEMPERATURE";
+                color: Theme.text-faint;
+                font-size: 0.75rem;
+                horizontal-alignment: right;
+            }
+
+            Text {
+                text: root.temperature;
+                color: Theme.text;
+                font-size: 1.5rem;
+                font-weight: 600;
+                horizontal-alignment: right;
+            }
+        }
+    }
+}
