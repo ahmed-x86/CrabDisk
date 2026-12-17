@@ -283,6 +283,7 @@ jobs:
       # actions, so it is only used for the build and packaging.
       - name: Build and package in Void musl container
         run: |
+          mkdir -p dist
           docker run --rm -v "$PWD":/src -w /src \
             -e VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1) \
             -e REPO="${GITHUB_REPOSITORY}" \
