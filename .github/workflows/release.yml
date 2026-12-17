@@ -14,8 +14,8 @@ env:
   BIN_NAME: crabdisk
 
 jobs:
-  build:
-    name: build (${{ matrix.arch }})
+  build-linux:
+    name: build (linux/ubuntu, ${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -24,8 +24,10 @@ jobs:
         # linked against an old glibc runs on newer distributions too.
         include:
           - arch: x86_64
+            deb: amd64
             runner: ubuntu-22.04
           - arch: arm64
+            deb: arm64
             runner: ubuntu-22.04-arm
     steps:
       - name: Checkout
@@ -48,25 +50,46 @@ jobs:
       - name: Build
         run: cargo build --release --locked -p app
 
-      - name: Package
+      - name: Package portable tarball
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          mkdir -p dist
-          for flavor in linux ubuntu fedora; do
-            NAME="${BIN_NAME}-${VERSION}-${flavor}-${{ matrix.arch }}"
-            mkdir -p "dist/${NAME}"
-            cp "target/release/${BIN_NAME}" "dist/${NAME}/"
-            cp README.md "dist/${NAME}/"
-            tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
-            rm -rf "dist/${NAME}"
-          done
+          NAME="${BIN_NAME}-${VERSION}-linux-${{ matrix.arch }}"
+          mkdir -p dist "dist/${NAME}"
+          cp "target/release/${BIN_NAME}" "dist/${NAME}/"
+          cp README.md "dist/${NAME}/"
+          tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
+          rm -rf "dist/${NAME}"
+
+      - name: Package deb
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          DPKG_ARCH="${{ matrix.deb }}"
+          mkdir -p pkg-deb/DEBIAN pkg-deb/usr/bin pkg-deb/usr/share/doc/crabdisk
+          install -m755 "target/release/${BIN_NAME}" pkg-deb/usr/bin/
+          cp README.md pkg-deb/usr/share/doc/crabdisk/
+          SIZE=$(du -sk pkg-deb/usr | cut -f1)
+          cat > pkg-deb/DEBIAN/control <<EOF
+          Package: ${BIN_NAME}
+          Version: ${VERSION}
+          Section: utils
+          Priority: optional
+          Architecture: ${DPKG_ARCH}
+          Installed-Size: ${SIZE}
+          Maintainer: ahmed-x86 <ahmdansmr7@gmail.com>
+          Depends: libc6, libfontconfig1, libfreetype6, smartmontools
+          Recommends: polkit
+          Description: Minimal disk health viewer for Linux
+           CrabDisk shows the SMART health, temperature and attributes of
+           local disks in a small Slint interface.
+          EOF
+          dpkg-deb --root-owner-group --build pkg-deb "dist/${BIN_NAME}_${VERSION}_${DPKG_ARCH}.deb"
           ls -l dist
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: crabdisk-${{ matrix.arch }}
-          path: dist/*.tar.gz
+          name: crabdisk-linux-${{ matrix.arch }}
+          path: dist/*
           if-no-files-found: error
 
   build-arch:
@@ -123,6 +146,70 @@ jobs:
           path: dist/*.pkg.tar.zst
           if-no-files-found: error
 
+  build-fedora:
+    name: build (fedora, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    container: fedora:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    steps:
+      - name: Install git
+        run: dnf install -y git
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          dnf install -y cargo rust gcc gcc-c++ make pkgconf-pkg-config \
+            fontconfig-devel freetype-devel libxkbcommon-devel wayland-devel \
+            libX11-devel libxcb-devel mesa-libGL-devel rpm-build
+
+      - name: Build
+        run: cargo build --release --locked -p app
+
+      - name: Package (rpm)
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p dist rpmbuild/SPECS rpmbuild/SOURCES rpmbuild/BUILD rpmbuild/RPMS
+          cp "target/release/${BIN_NAME}" "rpmbuild/SOURCES/${BIN_NAME}"
+          cat > rpmbuild/SPECS/crabdisk.spec <<EOF
+          %global debug_package %{nil}
+          Name: ${BIN_NAME}
+          Version: ${VERSION}
+          Release: 1
+          Summary: Minimal disk health viewer for Linux
+          License: Unspecified
+          URL: https://github.com/${GITHUB_REPOSITORY}
+          Source0: ${BIN_NAME}
+          Requires: smartmontools
+          Recommends: polkit
+          %description
+          CrabDisk shows the SMART health, temperature and attributes of local
+          disks in a small Slint interface.
+          %prep
+          %install
+          install -Dm755 %{_sourcedir}/${BIN_NAME} %{buildroot}%{_bindir}/${BIN_NAME}
+          %files
+          %{_bindir}/${BIN_NAME}
+          EOF
+          rpmbuild -bb --define "_topdir $PWD/rpmbuild" rpmbuild/SPECS/crabdisk.spec
+          cp rpmbuild/RPMS/*/*.rpm dist/
+          ls -l dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: crabdisk-fedora-${{ matrix.arch }}
+          path: dist/*.rpm
+          if-no-files-found: error
+
   build-void:
     name: build (void glibc, ${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
@@ -132,8 +219,10 @@ jobs:
       matrix:
         include:
           - arch: x86_64
+            varch: x86_64
             runner: ubuntu-22.04
           - arch: arm64
+            varch: aarch64
             runner: ubuntu-22.04-arm
     steps:
       - name: Install git
@@ -153,22 +242,24 @@ jobs:
       - name: Build
         run: cargo build --release --locked -p app
 
-      - name: Package
+      - name: Package (xbps)
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          NAME="${BIN_NAME}-${VERSION}-void-glibc-${{ matrix.arch }}"
-          mkdir -p "dist/${NAME}"
-          cp "target/release/${BIN_NAME}" "dist/${NAME}/"
-          cp README.md "dist/${NAME}/"
-          tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
-          rm -rf "dist/${NAME}"
+          mkdir -p dist pkg/usr/bin pkg/usr/share/doc/crabdisk
+          install -m755 "target/release/${BIN_NAME}" pkg/usr/bin/
+          cp README.md pkg/usr/share/doc/crabdisk/
+          (cd pkg && xbps-create -A "${{ matrix.varch }}" -n "${BIN_NAME}-${VERSION}_1" \
+            -s "Minimal disk health viewer for Linux" \
+            -H "https://github.com/${GITHUB_REPOSITORY}" \
+            -D "smartmontools" -D "fontconfig" -D "glibc" . \
+            && mv *.xbps ../dist/)
           ls -l dist
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: crabdisk-void-glibc-${{ matrix.arch }}
-          path: dist/*.tar.gz
+          path: dist/*.xbps
           if-no-files-found: error
 
   build-void-musl:
@@ -179,47 +270,50 @@ jobs:
       matrix:
         include:
           - arch: x86_64
+            varch: x86_64-musl
             runner: ubuntu-22.04
           - arch: arm64
+            varch: aarch64-musl
             runner: ubuntu-22.04-arm
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       # The musl image cannot run the glibc-linked Node.js used by GitHub
-      # actions, so it is only used for the build itself.
-      - name: Build in Void musl container
+      # actions, so it is only used for the build and packaging.
+      - name: Build and package in Void musl container
         run: |
           docker run --rm -v "$PWD":/src -w /src \
+            -e VERSION="${GITHUB_REF_NAME#v}" \
+            -e REPO="${GITHUB_REPOSITORY}" \
+            -e VARCH="${{ matrix.varch }}" \
             ghcr.io/void-linux/void-musl-full:latest sh -c '
               xbps-install -Syu xbps &&
               xbps-install -y base-devel rust cargo pkg-config fontconfig-devel \
                 freetype-devel libxkbcommon-devel wayland-devel libX11-devel \
                 libxcb-devel MesaLib-devel &&
-              cargo build --release --locked -p app
+              cargo build --release --locked -p app &&
+              mkdir -p pkg/usr/bin pkg/usr/share/doc/crabdisk &&
+              install -m755 target/release/crabdisk pkg/usr/bin/ &&
+              cp README.md pkg/usr/share/doc/crabdisk/ &&
+              cd pkg &&
+              xbps-create -A "${VARCH}" -n "crabdisk-${VERSION}_1" \
+                -s "Minimal disk health viewer for Linux" \
+                -H "https://github.com/${REPO}" \
+                -D smartmontools -D fontconfig -D musl . &&
+              mv *.xbps ../dist/
             '
-
-      - name: Package
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          NAME="${BIN_NAME}-${VERSION}-void-musl-${{ matrix.arch }}"
-          mkdir -p "dist/${NAME}"
-          cp "target/release/${BIN_NAME}" "dist/${NAME}/"
-          cp README.md "dist/${NAME}/"
-          tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
-          rm -rf "dist/${NAME}"
-          ls -l dist
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: crabdisk-void-musl-${{ matrix.arch }}
-          path: dist/*.tar.gz
+          path: dist/*.xbps
           if-no-files-found: error
 
   release:
     name: Publish release
-    needs: [build, build-arch, build-void, build-void-musl]
+    needs: [build-linux, build-arch, build-fedora, build-void, build-void-musl]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-22.04
     steps:
@@ -236,18 +330,22 @@ jobs:
             echo "| --- | --- | --- | --- | --- |"
             for path in $(ls -1 dist | sort); do
               case "$path" in
-                *x86_64*) arch="x86_64" ;;
-                *arm64*) arch="arm64" ;;
+                *aarch64*|*arm64*) arch="arm64" ;;
+                *x86_64*|*amd64*) arch="x86_64" ;;
                 *) arch="-" ;;
               esac
               case "$path" in
                 *.pkg.tar.zst) format="pkg.tar.zst" ;;
+                *.deb) format="deb" ;;
+                *.rpm) format="rpm" ;;
+                *.xbps) format="xbps" ;;
                 *.tar.gz) format="tar.gz" ;;
                 *) format="-" ;;
               esac
               size=$(du -h "dist/$path" | cut -f1)
               sha=$(sha256sum "dist/$path" | cut -d' ' -f1)
-              echo "| $path | $format | $arch | $size | \`$sha\` |"
+              url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${path}"
+              echo "| $path | $format | $arch | [${size} ⬇](${url}) | \`$sha\` |"
             done
           } > release.md
           cat release.md
@@ -264,4 +362,3 @@ jobs:
               -R "${GITHUB_REPOSITORY}" \
               --title "${GITHUB_REF_NAME}" --notes-file release.md
           fi
-
