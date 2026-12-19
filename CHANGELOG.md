@@ -6,6 +6,8 @@
 - Added Arabic and German. English is the default.
 - Added RISC-V 64-bit builds.
 - The desktop entry now opens the whole app with polkit.
+- Added `crabdisk-launcher`, which keeps the display variables when the app
+  starts as root with polkit.
 
 ## v0.2.0
 

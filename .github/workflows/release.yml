@@ -68,6 +68,7 @@ jobs:
           mkdir -p pkg-deb/DEBIAN pkg-deb/usr/bin pkg-deb/usr/share/doc/crabdisk \
             pkg-deb/usr/share/applications pkg-deb/usr/share/metainfo pkg-deb/usr/share/icons
           install -m755 "target/release/${BIN_NAME}" pkg-deb/usr/bin/
+          install -m755 data/crabdisk-launcher pkg-deb/usr/bin/
           cp README.md pkg-deb/usr/share/doc/crabdisk/
           install -m644 data/io.github.ahmed_x86.CrabDisk.desktop pkg-deb/usr/share/applications/
           install -m644 data/io.github.ahmed_x86.CrabDisk.metainfo.xml pkg-deb/usr/share/metainfo/
@@ -104,31 +105,55 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
-      # GitHub has no riscv64 runner, so the build runs in an Ubuntu riscv64
-      # container under QEMU.
-      - name: Build and package in riscv64 container
+      # GitHub has no riscv64 runner. QEMU emulates the RISC-V CPU on the
+      # x86_64 runner, and the build runs in an Ubuntu 22.04 riscv64 image.
+      - name: Install QEMU user emulator
         run: |
-          mkdir -p dist
-          docker run --rm -v "$PWD":/src -w /src riscv64/ubuntu:22.04 sh -c '
-            apt-get update &&
-            apt-get install -y --no-install-recommends ca-certificates curl pkg-config \
-              build-essential libfontconfig-dev libfreetype-dev libxkbcommon-dev \
-              libxkbcommon-x11-dev libwayland-dev libx11-dev libxcb1-dev \
-              libgl1-mesa-dev &&
-            curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal &&
-            . "$HOME/.cargo/env" &&
-            cargo build --release --locked -p app &&
-            VERSION=$(sed -n "s/^version = \"\(.*\)\"/\1/p" Cargo.toml | head -1) &&
-            NAME="crabdisk-${VERSION}-linux-riscv64" &&
-            mkdir -p dist "${NAME}" &&
-            cp target/release/crabdisk "${NAME}/" &&
-            cp README.md "${NAME}/" &&
-            cp -r data "${NAME}/" &&
-            tar -C . -czf "dist/${NAME}.tar.gz" "${NAME}"
-          '
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user-static binfmt-support
+          sudo update-binfmts --enable qemu-riscv64 || true
+          ls -l /proc/sys/fs/binfmt_misc/ | grep -i riscv || true
+
+      - name: Download Ubuntu 22.04 riscv64 image
+        run: |
+          curl -fsSL -o /tmp/ubuntu-riscv64.tar.gz \
+            https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/ubuntu-base-22.04.5-base-riscv64.tar.gz
+          sudo mkdir -p /opt/riscv64
+          sudo tar -xzf /tmp/ubuntu-riscv64.tar.gz -C /opt/riscv64
+          sudo cp /usr/bin/qemu-riscv64-static /opt/riscv64/usr/bin/
+          sudo cp /etc/resolv.conf /opt/riscv64/etc/resolv.conf
+          sudo mount --rbind /dev /opt/riscv64/dev
+          sudo mount -t proc proc /opt/riscv64/proc
+          sudo mount -t sysfs sys /opt/riscv64/sys
+          sudo mkdir -p /opt/riscv64/src
+          sudo mount --bind "$PWD" /opt/riscv64/src
+
+      - name: Build and package in riscv64 image
+        run: |
+          sudo chroot /opt/riscv64 /usr/bin/env -i \
+            HOME=/root \
+            PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            LANG=C.UTF-8 \
+            /bin/bash -c '
+              set -eux
+              cd /src
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                ca-certificates curl pkg-config build-essential \
+                libfontconfig-dev libfreetype-dev libxkbcommon-dev \
+                libxkbcommon-x11-dev libwayland-dev libx11-dev libxcb1-dev \
+                libgl1-mesa-dev
+              curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+              . "$HOME/.cargo/env"
+              cargo build --release --locked -p app
+              VERSION=$(sed -n "s/^version = \"\(.*\)\"/\1/p" Cargo.toml | head -1)
+              NAME="crabdisk-${VERSION}-linux-riscv64"
+              mkdir -p dist "${NAME}"
+              cp target/release/crabdisk "${NAME}/"
+              cp README.md "${NAME}/"
+              cp -r data "${NAME}/"
+              tar -C . -czf "dist/${NAME}.tar.gz" "${NAME}"
+            '
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -159,6 +184,7 @@ jobs:
           mkdir -p dist pkg/usr/bin pkg/usr/share/doc/crabdisk \
             pkg/usr/share/applications pkg/usr/share/metainfo pkg/usr/share/icons
           install -m755 "target/release/${BIN_NAME}" pkg/usr/bin/
+          install -m755 data/crabdisk-launcher pkg/usr/bin/
           cp README.md pkg/usr/share/doc/crabdisk/
           install -m644 data/io.github.ahmed_x86.CrabDisk.desktop pkg/usr/share/applications/
           install -m644 data/io.github.ahmed_x86.CrabDisk.metainfo.xml pkg/usr/share/metainfo/
@@ -229,6 +255,7 @@ jobs:
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           mkdir -p dist rpmbuild/SPECS rpmbuild/SOURCES rpmbuild/BUILD rpmbuild/RPMS
           cp "target/release/${BIN_NAME}" "rpmbuild/SOURCES/${BIN_NAME}"
+          cp data/crabdisk-launcher rpmbuild/SOURCES/crabdisk-launcher
           mkdir -p "rpmbuild/SOURCES/share/applications" "rpmbuild/SOURCES/share/metainfo" "rpmbuild/SOURCES/share/icons"
           install -m644 data/io.github.ahmed_x86.CrabDisk.desktop rpmbuild/SOURCES/share/applications/
           install -m644 data/io.github.ahmed_x86.CrabDisk.metainfo.xml rpmbuild/SOURCES/share/metainfo/
@@ -242,6 +269,7 @@ jobs:
           License: Unspecified
           URL: https://github.com/${GITHUB_REPOSITORY}
           Source0: ${BIN_NAME}
+          Source1: crabdisk-launcher
           Requires: smartmontools
           Requires: hicolor-icon-theme
           Recommends: polkit
@@ -251,9 +279,11 @@ jobs:
           %prep
           %install
           install -Dm755 %{_sourcedir}/${BIN_NAME} %{buildroot}%{_bindir}/${BIN_NAME}
+          install -Dm755 %{_sourcedir}/crabdisk-launcher %{buildroot}%{_bindir}/crabdisk-launcher
           cp -a %{_sourcedir}/share/. %{buildroot}%{_datadir}/
           %files
           %{_bindir}/${BIN_NAME}
+          %{_bindir}/crabdisk-launcher
           %{_datadir}/applications/io.github.ahmed_x86.CrabDisk.desktop
           %{_datadir}/metainfo/io.github.ahmed_x86.CrabDisk.metainfo.xml
           %{_datadir}/icons/hicolor/*/apps/io.github.ahmed_x86.CrabDisk.*
@@ -307,6 +337,7 @@ jobs:
           mkdir -p dist pkg/usr/bin pkg/usr/share/doc/crabdisk \
             pkg/usr/share/applications pkg/usr/share/metainfo pkg/usr/share/icons
           install -m755 "target/release/${BIN_NAME}" pkg/usr/bin/
+          install -m755 data/crabdisk-launcher pkg/usr/bin/
           cp README.md pkg/usr/share/doc/crabdisk/
           install -m644 data/io.github.ahmed_x86.CrabDisk.desktop pkg/usr/share/applications/
           install -m644 data/io.github.ahmed_x86.CrabDisk.metainfo.xml pkg/usr/share/metainfo/
@@ -360,6 +391,7 @@ jobs:
               mkdir -p pkg/usr/bin pkg/usr/share/doc/crabdisk \
                 pkg/usr/share/applications pkg/usr/share/metainfo pkg/usr/share/icons &&
               install -m755 target/release/crabdisk pkg/usr/bin/ &&
+              install -m755 data/crabdisk-launcher pkg/usr/bin/ &&
               cp README.md pkg/usr/share/doc/crabdisk/ &&
               install -m644 data/io.github.ahmed_x86.CrabDisk.desktop pkg/usr/share/applications/ &&
               install -m644 data/io.github.ahmed_x86.CrabDisk.metainfo.xml pkg/usr/share/metainfo/ &&

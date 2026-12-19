@@ -10,9 +10,20 @@ A small Linux desktop app in Rust + Slint that shows disk health using `smartctl
 On Arch Linux: `sudo pacman -S smartmontools polkit`
 
 Start CrabDisk from the application menu. The desktop entry runs
-`pkexec crabdisk`, so polkit asks for administrator authorization once and the
-whole app runs with administrator rights. If you cancel the dialog, the window
-opens without disk access and you can press Refresh to try again.
+`crabdisk-launcher`, which starts the app as root through polkit (`pkexec`).
+Polkit asks for administrator authorization once and the whole app runs with
+administrator rights.
+
+`pkexec` removes the display environment variables (`DISPLAY`,
+`WAYLAND_DISPLAY`, `XAUTHORITY`, `XDG_RUNTIME_DIR`). Without them the window
+fails with "neither WAYLAND_DISPLAY nor WAYLAND_SOCKET nor DISPLAY is set".
+The launcher passes these variables to the root process, so the window opens.
+
+To start the app as root from a terminal, run:
+
+```sh
+crabdisk-launcher
+```
 
 When you start the binary directly (`crabdisk` or `cargo run -p app`), it runs
 as your normal user and asks polkit only when it needs to read a disk.

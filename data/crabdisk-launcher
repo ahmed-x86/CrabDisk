@@ -1,0 +1,22 @@
+#!/bin/sh
+# Start CrabDisk as root through polkit.
+#
+# pkexec removes the desktop session variables, so a GUI started with plain
+# "pkexec crabdisk" cannot open a window. This wrapper passes the display and
+# session variables to the root process.
+set -eu
+
+if [ "$(id -u)" -eq 0 ]; then
+    exec crabdisk "$@"
+fi
+
+set -- crabdisk "$@"
+for name in DISPLAY WAYLAND_DISPLAY XAUTHORITY XDG_RUNTIME_DIR \
+    XDG_SESSION_TYPE XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP; do
+    value=$(printenv "$name" 2>/dev/null || true)
+    if [ -n "$value" ]; then
+        set -- "$name=$value" "$@"
+    fi
+done
+
+exec pkexec env "$@"
