@@ -9,9 +9,13 @@ A small Linux desktop app in Rust + Slint that shows disk health using `smartctl
 
 On Arch Linux: `sudo pacman -S smartmontools polkit`
 
-The app runs as your normal user. Never start the GUI as root. When it opens,
-polkit asks for administrator authorization to read SMART data. If you cancel
-the dialog, the window still opens and you can press Refresh to try again.
+Start CrabDisk from the application menu. The desktop entry runs
+`pkexec crabdisk`, so polkit asks for administrator authorization once and the
+whole app runs with administrator rights. If you cancel the dialog, the window
+opens without disk access and you can press Refresh to try again.
+
+When you start the binary directly (`crabdisk` or `cargo run -p app`), it runs
+as your normal user and asks polkit only when it needs to read a disk.
 
 ## Desktop integration
 
@@ -38,6 +42,18 @@ your own hex colors for background, surface, text and accent.
 The choice is saved in `$XDG_CONFIG_HOME/crabdisk/theme.txt`
 (usually `~/.config/crabdisk/theme.txt`) and restored on the next start.
 
+## Languages
+
+UI text lives in `crates/i18n/locales/<code>.txt`, one `key = value` line per
+text. English (`en.txt`) is the default and the fallback for missing keys.
+Arabic and German are included.
+
+To add a language, copy `en.txt` to `<code>.txt`, translate the values, and
+rebuild. The app picks the language from `LC_ALL`, `LC_MESSAGES` or `LANG`.
+
+Text direction (RTL/LTR) is not part of a language file. It is kept as a
+separate setting for later.
+
 ## Checks
 
 ```sh
@@ -49,6 +65,7 @@ cargo test --workspace
 ## Workspace
 
 - `crates/model` — plain data types, no I/O
+- `crates/i18n` — translation base and `.txt` language files
 - `crates/smartctl` — runs `smartctl --json --scan` and `smartctl --json -a <device>`, parses JSON into model types
 - `crates/health` — pure functions from disk model to status + reason
 - `crates/ui` — Slint UI only, depends on none of the other crates

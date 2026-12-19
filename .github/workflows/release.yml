@@ -97,6 +97,46 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  build-linux-riscv64:
+    name: build (linux/ubuntu, riscv64)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      # GitHub has no riscv64 runner, so the build runs in an Ubuntu riscv64
+      # container under QEMU.
+      - name: Build and package in riscv64 container
+        run: |
+          mkdir -p dist
+          docker run --rm -v "$PWD":/src -w /src riscv64/ubuntu:22.04 sh -c '
+            apt-get update &&
+            apt-get install -y --no-install-recommends ca-certificates curl pkg-config \
+              build-essential libfontconfig-dev libfreetype-dev libxkbcommon-dev \
+              libxkbcommon-x11-dev libwayland-dev libx11-dev libxcb1-dev \
+              libgl1-mesa-dev &&
+            curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal &&
+            . "$HOME/.cargo/env" &&
+            cargo build --release --locked -p app &&
+            VERSION=$(sed -n "s/^version = \"\(.*\)\"/\1/p" Cargo.toml | head -1) &&
+            NAME="crabdisk-${VERSION}-linux-riscv64" &&
+            mkdir -p dist "${NAME}" &&
+            cp target/release/crabdisk "${NAME}/" &&
+            cp README.md "${NAME}/" &&
+            cp -r data "${NAME}/" &&
+            tar -C . -czf "dist/${NAME}.tar.gz" "${NAME}"
+          '
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: crabdisk-linux-riscv64
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
   build-arch:
     name: build (archlinux)
     runs-on: ubuntu-22.04
@@ -341,7 +381,7 @@ jobs:
 
   release:
     name: Publish release
-    needs: [build-linux, build-arch, build-fedora, build-void, build-void-musl]
+    needs: [build-linux, build-linux-riscv64, build-arch, build-fedora, build-void, build-void-musl]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-22.04
     steps:
@@ -360,6 +400,7 @@ jobs:
               case "$path" in
                 *aarch64*|*arm64*) arch="arm64" ;;
                 *x86_64*|*amd64*) arch="x86_64" ;;
+                *riscv64*) arch="riscv64" ;;
                 *) arch="-" ;;
               esac
               case "$path" in

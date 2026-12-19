@@ -1,0 +1,80 @@
+# CrabDisk language file: German
+
+refresh = Aktualisieren
+reading_status = Wird gelesen…
+placeholder_scanning = Datenträger werden gesucht…
+placeholder_no_disks = Keine Datenträger gefunden.
+placeholder_reading = Datenträger wird gelesen…
+placeholder_could_not_scan = Datenträger konnten nicht gesucht werden.
+placeholder_select = Wähle einen Datenträger, um seinen Zustand zu sehen.
+message_no_disks = Keine Datenträger gefunden. smartctl --scan hat keine Geräte zurückgegeben.
+
+status_good = Gut
+status_caution = Achtung
+status_bad = Schlecht
+status_unknown = Unbekannt
+
+row_ok = OK
+row_warning = Warnung
+row_failed = FEHLER
+
+temperature = TEMPERATUR
+disk_information = Datenträgerinformationen
+info_model = Modell
+info_serial = Seriennummer
+info_firmware = Firmware
+info_capacity = Kapazität
+info_protocol = Protokoll
+info_drive_type = Laufwerkstyp
+info_power_on_hours = Betriebsstunden
+info_power_cycles = Einschaltvorgänge
+value_unknown = Unbekannt
+drive_ssd = SSD
+drive_unknown = Unbekannt
+unit_bytes = Bytes
+
+table_nvme_title = NVMe-Gesundheitsinformationen
+table_ata_title = SMART-Attribute
+table_no_nvme = Dieser Datenträger meldet kein NVMe-Gesundheitsprotokoll.
+table_no_ata = Dieser Datenträger meldet keine SMART-Attribute.
+col_name = Name
+col_value = Wert
+col_id = ID
+col_attribute = Attribut
+col_worst = Schlechtester
+col_thresh = Grenze
+col_raw = Rohwert
+col_status = Status
+
+settings_title = Einstellungen
+back = ← Zurück
+custom_theme = Eigenes Design
+active = Aktiv
+label_background = Hintergrund
+label_surface = Fläche
+label_text = Text
+label_accent = Akzent
+hex_hint = Gib Farben als Hex ein, zum Beispiel #1e1e2e.
+apply_custom = Eigenes Design anwenden
+themes = Designs
+themes_hint = Klicke auf ein Design, um es anzuwenden.
+error_invalid_color = {label}: ungültige Hex-Farbe. Nutze #RRGGBB, zum Beispiel #1e1e2e.
+
+reason_no_smart_status = Dieser Datenträger meldet keinen SMART-Status.
+reason_smart_failed = Der allgemeine SMART-Selbsttest ist fehlgeschlagen.
+reason_nvme_critical_warning = Die kritische NVMe-Warnung ist gesetzt ({warning}).
+reason_attr_threshold = Das Attribut {name} (ID {id}) liegt an oder unter seiner Grenze ({value} <= {threshold}).
+reason_attr_when_failed = Das Attribut {name} (ID {id}) meldet: {when_failed}.
+reason_attr_raw = Der Rohwert des Attributs {name} (ID {id}) ist {raw}.
+reason_nvme_media_errors = Gemeldete NVMe-Medienfehler: {errors}.
+reason_nvme_percentage_used = Die NVMe-Nutzung liegt bei {used}%.
+reason_good = Alle SMART-Prüfungen bestanden.
+
+error_not_installed = smartctl ist nicht installiert. Installiere zuerst smartmontools.
+error_auth_tool_missing = Das Autorisierungswerkzeug ist nicht installiert. Polkit wird zum Lesen von Datenträgern benötigt.
+error_auth_cancelled = Die Autorisierung wurde abgebrochen oder nicht erteilt.
+error_permission_denied = Keine Berechtigung beim Lesen der SMART-Daten.
+error_unsupported = SMART wird von diesem Datenträger nicht unterstützt.
+error_scan_failed = Datenträger konnten nicht gesucht werden: {detail}
+error_read_failed = SMART-Daten konnten nicht gelesen werden: {detail}
+error_invalid_output = Unerwartete smartctl-Ausgabe: {detail}

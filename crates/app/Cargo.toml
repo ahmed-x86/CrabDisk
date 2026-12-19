@@ -8,8 +8,9 @@ name = "crabdisk"
 path = "src/main.rs"
 
 [dependencies]
-health = { version = "0.2.0", path = "../health" }
-model = { version = "0.2.0", path = "../model" }
+i18n = { version = "0.3.0", path = "../i18n" }
+health = { version = "0.3.0", path = "../health" }
+model = { version = "0.3.0", path = "../model" }
 slint = "1.19.1"
-smartctl = { version = "0.2.0", path = "../smartctl" }
-ui = { version = "0.2.0", path = "../ui" }
+smartctl = { version = "0.3.0", path = "../smartctl" }
+ui = { version = "0.3.0", path = "../ui" }

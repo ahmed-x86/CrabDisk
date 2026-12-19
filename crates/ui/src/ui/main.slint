@@ -5,6 +5,8 @@ import { HealthCard, HealthStatus } from "health_card/health_card.slint";
 import { InfoPanel, InfoRow } from "info_panel/info_panel.slint";
 import { AttributeTable, AttributeRow } from "attribute_table/attribute_table.slint";
 import { SettingsPage, ThemeRow } from "settings_page/settings_page.slint";
+import { Strings } from "strings/strings.slint";
+export { Strings }
 
 export component MainWindow inherits Window {
     in property <[DiskRow]> disks;

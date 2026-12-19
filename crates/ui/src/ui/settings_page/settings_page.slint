@@ -1,5 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { Theme } from "../theme/theme.slint";
+import { Strings } from "../strings/strings.slint";
 
 export struct ThemePreset {
     empty: bool,
@@ -168,7 +169,7 @@ export component SettingsPage inherits Rectangle {
                 border-color: Theme.border;
 
                 Text {
-                    text: "← Back";
+                    text: Strings.back;
                     color: Theme.text;
                     font-size: 0.9rem;
                     font-weight: 600;
@@ -186,7 +187,7 @@ export component SettingsPage inherits Rectangle {
                 alignment: center;
 
                 Text {
-                    text: "Settings";
+                    text: Strings.settings-title;
                     color: Theme.text;
                     font-size: 1.5rem;
                     font-weight: 700;
@@ -216,7 +217,7 @@ export component SettingsPage inherits Rectangle {
                     spacing: 8px;
 
                     Text {
-                        text: "Custom theme";
+                        text: Strings.custom-theme;
                         color: Theme.text;
                         font-size: 1.05rem;
                         font-weight: 600;
@@ -224,7 +225,7 @@ export component SettingsPage inherits Rectangle {
                     }
 
                     if root.custom-active : Text {
-                        text: "Active";
+                        text: Strings.active;
                         color: Theme.accent;
                         font-size: 0.8rem;
                         font-weight: 700;
@@ -240,25 +241,25 @@ export component SettingsPage inherits Rectangle {
                     spacing: 12px;
 
                     HexField {
-                        label: "Background";
+                        label: Strings.label-background;
                         value <=> root.custom-bg;
                         submitted => { root.apply-custom(root.custom-bg, root.custom-surface, root.custom-text, root.custom-accent); }
                     }
 
                     HexField {
-                        label: "Surface";
+                        label: Strings.label-surface;
                         value <=> root.custom-surface;
                         submitted => { root.apply-custom(root.custom-bg, root.custom-surface, root.custom-text, root.custom-accent); }
                     }
 
                     HexField {
-                        label: "Text";
+                        label: Strings.label-text;
                         value <=> root.custom-text;
                         submitted => { root.apply-custom(root.custom-bg, root.custom-surface, root.custom-text, root.custom-accent); }
                     }
 
                     HexField {
-                        label: "Accent";
+                        label: Strings.label-accent;
                         value <=> root.custom-accent;
                         submitted => { root.apply-custom(root.custom-bg, root.custom-surface, root.custom-text, root.custom-accent); }
                     }
@@ -277,7 +278,7 @@ export component SettingsPage inherits Rectangle {
                     }
 
                     if !root.show-custom-error : Text {
-                        text: "Enter colors as hex, for example #1e1e2e.";
+                        text: Strings.hex-hint;
                         color: Theme.text-faint;
                         font-size: 0.82rem;
                         vertical-alignment: center;
@@ -292,7 +293,7 @@ export component SettingsPage inherits Rectangle {
                         background: apply-touch.has-hover ? Theme.accent-hover : Theme.accent;
 
                         Text {
-                            text: "Apply custom theme";
+                            text: Strings.apply-custom;
                             color: Theme.on-accent;
                             font-size: 0.86rem;
                             font-weight: 700;
@@ -313,14 +314,14 @@ export component SettingsPage inherits Rectangle {
             spacing: 8px;
 
             Text {
-                text: "Themes";
+                text: Strings.themes;
                 color: Theme.text;
                 font-size: 1.05rem;
                 font-weight: 600;
             }
 
             Text {
-                text: "Click a theme to apply it.";
+                text: Strings.themes-hint;
                 color: Theme.text-faint;
                 font-size: 0.85rem;
                 vertical-alignment: center;

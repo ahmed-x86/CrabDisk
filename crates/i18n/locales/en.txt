@@ -1,0 +1,82 @@
+# CrabDisk language file: English (default)
+# Format: key = value
+# To add a language, copy this file to <code>.txt and translate the values.
+
+refresh = Refresh
+reading_status = Reading…
+placeholder_scanning = Scanning disks…
+placeholder_no_disks = No disks found.
+placeholder_reading = Reading disk…
+placeholder_could_not_scan = Could not scan disks.
+placeholder_select = Select a disk to view its health.
+message_no_disks = No disks found. smartctl --scan returned no devices.
+
+status_good = Good
+status_caution = Caution
+status_bad = Bad
+status_unknown = Unknown
+
+row_ok = OK
+row_warning = Warning
+row_failed = FAILED
+
+temperature = TEMPERATURE
+disk_information = Disk Information
+info_model = Model
+info_serial = Serial Number
+info_firmware = Firmware
+info_capacity = Capacity
+info_protocol = Protocol
+info_drive_type = Drive Type
+info_power_on_hours = Power-On Hours
+info_power_cycles = Power Cycles
+value_unknown = Unknown
+drive_ssd = SSD
+drive_unknown = Unknown
+unit_bytes = bytes
+
+table_nvme_title = NVMe Health Information
+table_ata_title = SMART Attributes
+table_no_nvme = No NVMe health log reported by this disk.
+table_no_ata = No SMART attributes reported by this disk.
+col_name = Name
+col_value = Value
+col_id = ID
+col_attribute = Attribute
+col_worst = Worst
+col_thresh = Thresh
+col_raw = Raw
+col_status = Status
+
+settings_title = Settings
+back = ← Back
+custom_theme = Custom theme
+active = Active
+label_background = Background
+label_surface = Surface
+label_text = Text
+label_accent = Accent
+hex_hint = Enter colors as hex, for example #1e1e2e.
+apply_custom = Apply custom theme
+themes = Themes
+themes_hint = Click a theme to apply it.
+error_invalid_color = {label}: invalid hex color. Use #RRGGBB, for example #1e1e2e.
+
+reason_no_smart_status = SMART status is not reported by this disk.
+reason_smart_failed = SMART overall-health self-assessment test failed.
+reason_nvme_critical_warning = NVMe critical warning is set ({warning}).
+reason_attr_threshold = Attribute {name} (ID {id}) is at or below its threshold ({value} <= {threshold}).
+reason_attr_when_failed = Attribute {name} (ID {id}) reports: {when_failed}.
+reason_attr_raw = Attribute {name} (ID {id}) raw value is {raw}.
+reason_nvme_media_errors = NVMe media errors reported: {errors}.
+reason_nvme_percentage_used = NVMe percentage used is {used}%.
+reason_good = All SMART checks passed.
+
+error_not_installed = smartctl is not installed. Install smartmontools first.
+error_auth_tool_missing = Authorization tool is not installed. Polkit is required to read disks.
+error_auth_cancelled = Authorization cancelled or not granted.
+error_permission_denied = Permission denied while reading SMART data.
+error_unsupported = SMART is not supported on this disk.
+error_scan_failed = Could not scan disks: {detail}
+error_read_failed = Could not read SMART data: {detail}
+error_invalid_output = Unexpected smartctl output: {detail}

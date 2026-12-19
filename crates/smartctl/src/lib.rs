@@ -60,26 +60,6 @@ pub fn scan() -> Result<Vec<ScannedDisk>, SmartctlError> {
     parse_scan(&output)
 }
 
-/// Lists candidate disks through `pkexec`, so polkit asks for authorization
-/// when the app starts.
-pub fn scan_elevated() -> Result<Vec<ScannedDisk>, SmartctlError> {
-    let output = Command::new("pkexec")
-        .args(["smartctl", "--json", "--scan"])
-        .output()
-        .map_err(|err| {
-            if err.kind() == std::io::ErrorKind::NotFound {
-                SmartctlError::PkexecMissing
-            } else {
-                SmartctlError::ScanFailed(err.to_string())
-            }
-        })?;
-
-    if matches!(output.status.code(), Some(126) | Some(127)) {
-        return Err(SmartctlError::AuthorizationCancelled);
-    }
-    parse_scan(&output)
-}
-
 fn parse_scan(output: &Output) -> Result<Vec<ScannedDisk>, SmartctlError> {
     let value: Value = serde_json::from_slice(&output.stdout).map_err(|_| {
         SmartctlError::ScanFailed(command_error(output, "smartctl --scan produced no JSON"))

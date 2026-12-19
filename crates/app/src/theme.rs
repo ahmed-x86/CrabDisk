@@ -10,6 +10,26 @@ const DEFAULT_TEXT: u32 = 0xcdd6f4;
 const DEFAULT_ACCENT: u32 = 0x89b4fa;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ColorField {
+    Background,
+    Surface,
+    Text,
+    Accent,
+}
+
+impl ColorField {
+    /// Translation key for the field name.
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Background => "label_background",
+            Self::Surface => "label_surface",
+            Self::Text => "label_text",
+            Self::Accent => "label_accent",
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Rgb {
     pub r: u8,
     pub g: u8,
@@ -325,18 +345,17 @@ pub fn parse_custom(
     surface: &str,
     text: &str,
     accent: &str,
-) -> Result<BaseTheme, String> {
+) -> Result<BaseTheme, ColorField> {
     Ok(BaseTheme {
-        bg: parse_field("Background", bg)?,
-        surface: parse_field("Surface", surface)?,
-        text: parse_field("Text", text)?,
-        accent: parse_field("Accent", accent)?,
+        bg: parse_field(ColorField::Background, bg)?,
+        surface: parse_field(ColorField::Surface, surface)?,
+        text: parse_field(ColorField::Text, text)?,
+        accent: parse_field(ColorField::Accent, accent)?,
     })
 }
 
-fn parse_field(label: &str, value: &str) -> Result<Rgb, String> {
-    Rgb::parse_hex(value)
-        .ok_or_else(|| format!("{label}: invalid hex color. Use #RRGGBB, for example #1e1e2e."))
+fn parse_field(field: ColorField, value: &str) -> Result<Rgb, ColorField> {
+    Rgb::parse_hex(value).ok_or(field)
 }
 
 pub struct SavedTheme {

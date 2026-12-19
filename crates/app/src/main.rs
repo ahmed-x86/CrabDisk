@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use model::{AtaAttribute, Disk, ScannedDisk};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
-use ui::{AttributeRow, DiskRow, HealthStatus, InfoRow, MainWindow};
+use ui::{AttributeRow, DiskRow, HealthStatus, InfoRow, MainWindow, Strings};
 
 const DASH: &str = "—";
 
@@ -46,7 +46,9 @@ fn lock(state: &SharedState) -> MutexGuard<'_, State> {
 }
 
 fn main() -> Result<(), slint::PlatformError> {
+    i18n::init(&i18n::detect_from_env());
     let ui = MainWindow::new()?;
+    apply_strings(&ui);
     let state: SharedState = Arc::new(Mutex::new(State::new()));
 
     let saved_theme = theme::load_saved();
@@ -132,7 +134,9 @@ fn main() -> Result<(), slint::PlatformError> {
                 theme::save_custom(&base);
                 update_theme_controls(&ui, &custom_theme.borrow());
             }
-            Err(message) => {
+            Err(field) => {
+                let label = i18n::t(field.label_key());
+                let message = i18n::t_args("error_invalid_color", &[("label", &label)]);
                 ui.set_custom_error(message.into());
                 ui.set_show_custom_error(true);
             }
@@ -177,13 +181,13 @@ fn start_refresh(weak: Weak<MainWindow>, state: SharedState) {
     if let Some(ui) = weak.upgrade() {
         show_list(&ui, &lock(&state));
         clear_message(&ui);
-        show_placeholder(&ui, "Scanning disks…");
+        show_placeholder(&ui, &i18n::t("placeholder_scanning"));
     }
 
     let weak_scan = weak;
     let state_scan = Arc::clone(&state);
     std::thread::spawn(move || {
-        let result = smartctl::scan_elevated();
+        let result = smartctl::scan();
         let _ = weak_scan.upgrade_in_event_loop(move |ui| {
             finish_scan(&ui, &state_scan, result, previous_device);
         });
@@ -204,8 +208,8 @@ fn finish_scan(
                 st.selected = None;
             }
             show_list(ui, &lock(state));
-            show_message(ui, "No disks found. smartctl --scan returned no devices.");
-            show_placeholder(ui, "No disks found.");
+            show_message(ui, &i18n::t("message_no_disks"));
+            show_placeholder(ui, &i18n::t("placeholder_no_disks"));
         }
         Ok(scanned) => {
             let target = {
@@ -227,7 +231,7 @@ fn finish_scan(
             };
             show_list(ui, &lock(state));
             clear_message(ui);
-            show_placeholder(ui, "Reading disk…");
+            show_placeholder(ui, &i18n::t("placeholder_reading"));
             spawn_read(ui.as_weak(), Arc::clone(state), target);
         }
         Err(err) => {
@@ -237,8 +241,8 @@ fn finish_scan(
                 st.selected = None;
             }
             show_list(ui, &lock(state));
-            show_message(ui, &err.to_string());
-            show_placeholder(ui, "Could not scan disks.");
+            show_message(ui, &error_text(&err));
+            show_placeholder(ui, &i18n::t("placeholder_could_not_scan"));
         }
     }
 }
@@ -278,7 +282,7 @@ fn start_select(weak: Weak<MainWindow>, state: SharedState, index: i32) {
         None => {
             show_list(&ui, &lock(&state));
             clear_message(&ui);
-            show_placeholder(&ui, "Reading disk…");
+            show_placeholder(&ui, &i18n::t("placeholder_reading"));
             spawn_read(weak.clone(), Arc::clone(&state), index);
         }
     }
@@ -329,8 +333,8 @@ fn finish_read(
                 st.selected = None;
             }
             show_list(ui, &lock(state));
-            show_message(ui, &err.to_string());
-            show_placeholder(ui, "Select a disk to view its health.");
+            show_message(ui, &error_text(&err));
+            show_placeholder(ui, &i18n::t("placeholder_select"));
         }
     }
 }
@@ -371,30 +375,40 @@ fn show_disk(ui: &MainWindow, disk: &Disk) {
     let assessment = health::assess(disk);
     ui.set_status(ui_status(assessment.status));
     ui.set_status_text(status_text(assessment.status).into());
-    ui.set_reason(assessment.reason.into());
+    ui.set_reason(reason_text(&assessment.reason).into());
     ui.set_temperature(format_temperature(disk.temperature_c).into());
 
+    let unknown = || i18n::t("value_unknown");
     let mut info = vec![
         info_row(
-            "Model",
-            disk.model.clone().unwrap_or_else(|| "Unknown".into()),
+            &i18n::t("info_model"),
+            disk.model.clone().unwrap_or_else(unknown),
         ),
         info_row(
-            "Serial Number",
-            disk.serial.clone().unwrap_or_else(|| "Unknown".into()),
+            &i18n::t("info_serial"),
+            disk.serial.clone().unwrap_or_else(unknown),
         ),
         info_row(
-            "Firmware",
-            disk.firmware.clone().unwrap_or_else(|| "Unknown".into()),
+            &i18n::t("info_firmware"),
+            disk.firmware.clone().unwrap_or_else(unknown),
         ),
-        info_row("Capacity", format_capacity(disk.capacity_bytes)),
         info_row(
-            "Protocol",
-            disk.protocol.clone().unwrap_or_else(|| "Unknown".into()),
+            &i18n::t("info_capacity"),
+            format_capacity(disk.capacity_bytes),
         ),
-        info_row("Drive Type", format_drive_type(disk)),
-        info_row("Power-On Hours", format_optional_u64(disk.power_on_hours)),
-        info_row("Power Cycles", format_optional_u64(disk.power_cycles)),
+        info_row(
+            &i18n::t("info_protocol"),
+            disk.protocol.clone().unwrap_or_else(unknown),
+        ),
+        info_row(&i18n::t("info_drive_type"), format_drive_type(disk)),
+        info_row(
+            &i18n::t("info_power_on_hours"),
+            format_optional_u64(disk.power_on_hours),
+        ),
+        info_row(
+            &i18n::t("info_power_cycles"),
+            format_optional_u64(disk.power_cycles),
+        ),
     ];
     let right = info.split_off(4);
     ui.set_info_left(ModelRc::new(VecModel::from(info)));
@@ -402,7 +416,7 @@ fn show_disk(ui: &MainWindow, disk: &Disk) {
 
     if let Some(nvme) = &disk.nvme {
         ui.set_nvme(true);
-        ui.set_table_title("NVMe Health Information".into());
+        ui.set_table_title(i18n::t("table_nvme_title").into());
         let rows: Vec<AttributeRow> = nvme
             .fields
             .iter()
@@ -421,11 +435,11 @@ fn show_disk(ui: &MainWindow, disk: &Disk) {
             })
             .collect();
         ui.set_show_table_empty(rows.is_empty());
-        ui.set_table_empty_text("No NVMe health log reported by this disk.".into());
+        ui.set_table_empty_text(i18n::t("table_no_nvme").into());
         ui.set_attributes(ModelRc::new(VecModel::from(rows)));
     } else {
         ui.set_nvme(false);
-        ui.set_table_title("SMART Attributes".into());
+        ui.set_table_title(i18n::t("table_ata_title").into());
         let rows: Vec<AttributeRow> = disk
             .ata_attributes
             .iter()
@@ -433,7 +447,7 @@ fn show_disk(ui: &MainWindow, disk: &Disk) {
             .map(|(index, attr)| attribute_row(attr, index % 2 == 1))
             .collect();
         ui.set_show_table_empty(rows.is_empty());
-        ui.set_table_empty_text("No SMART attributes reported by this disk.".into());
+        ui.set_table_empty_text(i18n::t("table_no_ata").into());
         ui.set_attributes(ModelRc::new(VecModel::from(rows)));
     }
 
@@ -450,6 +464,7 @@ fn info_row(label: &str, value: String) -> InfoRow {
 
 fn attribute_row(attr: &AtaAttribute, alternate: bool) -> AttributeRow {
     let (status, failed, warning) = row_status(attr);
+    let status = i18n::t(status);
     AttributeRow {
         id: attr.id.to_string().into(),
         name: attr.name.clone().into(),
@@ -475,11 +490,11 @@ fn row_status(attr: &AtaAttribute) -> (&'static str, bool, bool) {
         .as_deref()
         .is_some_and(|reason| !reason.is_empty());
     if below_threshold || when_failed {
-        ("FAILED", true, false)
+        ("row_failed", true, false)
     } else if matches!(attr.id, 5 | 196 | 197 | 198) && attr.raw.is_some_and(|raw| raw > 0) {
-        ("Warning", false, true)
+        ("row_warning", false, true)
     } else {
-        ("OK", false, false)
+        ("row_ok", false, false)
     }
 }
 
@@ -522,18 +537,18 @@ fn format_capacity(bytes: Option<u64>) -> String {
         Some(bytes) if bytes >= 1_000_000 => {
             format!("{:.1} MB", bytes as f64 / 1_000_000.0)
         }
-        Some(bytes) => format!("{bytes} bytes"),
+        Some(bytes) => format!("{bytes} {}", i18n::t("unit_bytes")),
     }
 }
 
 fn format_drive_type(disk: &Disk) -> String {
     match disk.rotation_rate {
-        Some(0) => "SSD".to_string(),
+        Some(0) => i18n::t("drive_ssd"),
         Some(rpm) => format!("{rpm} RPM"),
         None if disk.nvme.is_some() || disk.protocol.as_deref() == Some("NVMe") => {
-            "SSD".to_string()
+            i18n::t("drive_ssd")
         }
-        None => "Unknown".to_string(),
+        None => i18n::t("drive_unknown"),
     }
 }
 
@@ -559,11 +574,115 @@ fn ui_status(status: health::Status) -> HealthStatus {
     }
 }
 
-fn status_text(status: health::Status) -> &'static str {
-    match status {
-        health::Status::Good => "Good",
-        health::Status::Caution => "Caution",
-        health::Status::Bad => "Bad",
-        health::Status::Unknown => "Unknown",
+fn status_text(status: health::Status) -> String {
+    let key = match status {
+        health::Status::Good => "status_good",
+        health::Status::Caution => "status_caution",
+        health::Status::Bad => "status_bad",
+        health::Status::Unknown => "status_unknown",
+    };
+    i18n::t(key)
+}
+
+fn apply_strings(ui: &MainWindow) {
+    let strings = ui.global::<Strings>();
+    strings.set_refresh(i18n::t("refresh").into());
+    strings.set_reading_status(i18n::t("reading_status").into());
+    strings.set_disk_information(i18n::t("disk_information").into());
+    strings.set_temperature(i18n::t("temperature").into());
+    strings.set_col_name(i18n::t("col_name").into());
+    strings.set_col_value(i18n::t("col_value").into());
+    strings.set_col_id(i18n::t("col_id").into());
+    strings.set_col_attribute(i18n::t("col_attribute").into());
+    strings.set_col_worst(i18n::t("col_worst").into());
+    strings.set_col_thresh(i18n::t("col_thresh").into());
+    strings.set_col_raw(i18n::t("col_raw").into());
+    strings.set_col_status(i18n::t("col_status").into());
+    strings.set_settings_title(i18n::t("settings_title").into());
+    strings.set_back(i18n::t("back").into());
+    strings.set_custom_theme(i18n::t("custom_theme").into());
+    strings.set_active(i18n::t("active").into());
+    strings.set_label_background(i18n::t("label_background").into());
+    strings.set_label_surface(i18n::t("label_surface").into());
+    strings.set_label_text(i18n::t("label_text").into());
+    strings.set_label_accent(i18n::t("label_accent").into());
+    strings.set_hex_hint(i18n::t("hex_hint").into());
+    strings.set_apply_custom(i18n::t("apply_custom").into());
+    strings.set_themes(i18n::t("themes").into());
+    strings.set_themes_hint(i18n::t("themes_hint").into());
+}
+
+fn reason_text(reason: &health::Reason) -> String {
+    use health::Reason;
+    match reason {
+        Reason::NoSmartStatus => i18n::t("reason_no_smart_status"),
+        Reason::SmartFailed => i18n::t("reason_smart_failed"),
+        Reason::NvmeCriticalWarning(warning) => i18n::t_args(
+            "reason_nvme_critical_warning",
+            &[("warning", &warning.to_string())],
+        ),
+        Reason::AttrAtThreshold {
+            name,
+            id,
+            value,
+            threshold,
+        } => i18n::t_args(
+            "reason_attr_threshold",
+            &[
+                ("name", name),
+                ("id", &id.to_string()),
+                ("value", &value.to_string()),
+                ("threshold", &threshold.to_string()),
+            ],
+        ),
+        Reason::AttrWhenFailed {
+            name,
+            id,
+            when_failed,
+        } => i18n::t_args(
+            "reason_attr_when_failed",
+            &[
+                ("name", name),
+                ("id", &id.to_string()),
+                ("when_failed", when_failed),
+            ],
+        ),
+        Reason::AttrRaw { name, id, raw } => i18n::t_args(
+            "reason_attr_raw",
+            &[
+                ("name", name),
+                ("id", &id.to_string()),
+                ("raw", &raw.to_string()),
+            ],
+        ),
+        Reason::NvmeMediaErrors(errors) => i18n::t_args(
+            "reason_nvme_media_errors",
+            &[("errors", &errors.to_string())],
+        ),
+        Reason::NvmePercentageUsed(used) => i18n::t_args(
+            "reason_nvme_percentage_used",
+            &[("used", &used.to_string())],
+        ),
+        Reason::AllPassed => i18n::t("reason_good"),
+    }
+}
+
+fn error_text(err: &smartctl::SmartctlError) -> String {
+    use smartctl::SmartctlError;
+    match err {
+        SmartctlError::NotInstalled => i18n::t("error_not_installed"),
+        SmartctlError::PkexecMissing => i18n::t("error_auth_tool_missing"),
+        SmartctlError::AuthorizationCancelled => i18n::t("error_auth_cancelled"),
+        SmartctlError::PermissionDenied => i18n::t("error_permission_denied"),
+        SmartctlError::Unsupported => i18n::t("error_unsupported"),
+        SmartctlError::ScanFailed(detail) => {
+            i18n::t_args("error_scan_failed", &[("detail", detail)])
+        }
+        SmartctlError::ReadFailed(detail) => {
+            i18n::t_args("error_read_failed", &[("detail", detail)])
+        }
+        SmartctlError::InvalidOutput(detail) => {
+            i18n::t_args("error_invalid_output", &[("detail", detail)])
+        }
     }
 }

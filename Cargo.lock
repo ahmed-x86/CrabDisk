@@ -214,9 +214,10 @@ checksum = "6c7a9e344b352bef7873e51ff425c2f90d5aa2a252db2b84289c93ff30beb3d7"
 
 [[package]]
 name = "app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "health",
+ "i18n",
  "model",
  "slint",
  "smartctl",
@@ -1629,7 +1630,7 @@ dependencies = [
 
 [[package]]
 name = "health"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "model",
 ]
@@ -1967,6 +1968,10 @@ dependencies = [
  "swash",
  "zeno",
 ]
+
+[[package]]
+name = "i18n"
+version = "0.3.0"
 
 [[package]]
 name = "iana-time-zone"
@@ -2616,7 +2621,7 @@ dependencies = [
 
 [[package]]
 name = "model"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "moxcms"
@@ -4026,7 +4031,7 @@ checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "smartctl"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "model",
  "serde",
@@ -4594,7 +4599,7 @@ dependencies = [
 
 [[package]]
 name = "ui"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "slint",
  "slint-build",

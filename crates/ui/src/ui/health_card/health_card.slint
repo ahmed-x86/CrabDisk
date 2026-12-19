@@ -1,4 +1,5 @@
 import { Theme } from "../theme/theme.slint";
+import { Strings } from "../strings/strings.slint";
 
 export enum HealthStatus {
     unknown,
@@ -66,7 +67,7 @@ export component HealthCard inherits Rectangle {
             spacing: 2px;
 
             Text {
-                text: "TEMPERATURE";
+                text: Strings.temperature;
                 color: Theme.text-faint;
                 font-size: 0.75rem;
                 horizontal-alignment: right;

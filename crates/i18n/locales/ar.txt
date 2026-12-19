@@ -1,0 +1,81 @@
+# CrabDisk language file: Arabic
+# Direction (RTL/LTR) is a separate setting, not part of this file.
+
+refresh = تحديث
+reading_status = جارٍ القراءة…
+placeholder_scanning = جارٍ فحص الأقراص…
+placeholder_no_disks = لم يتم العثور على أقراص.
+placeholder_reading = جارٍ قراءة القرص…
+placeholder_could_not_scan = تعذّر فحص الأقراص.
+placeholder_select = اختر قرصًا لعرض صحته.
+message_no_disks = لم يتم العثور على أقراص. لم يُرجع smartctl --scan أي أجهزة.
+
+status_good = جيدة
+status_caution = تحذير
+status_bad = سيئة
+status_unknown = غير معروفة
+
+row_ok = سليم
+row_warning = تحذير
+row_failed = فشل
+
+temperature = درجة الحرارة
+disk_information = معلومات القرص
+info_model = الطراز
+info_serial = الرقم التسلسلي
+info_firmware = البرنامج الثابت
+info_capacity = السعة
+info_protocol = البروتوكول
+info_drive_type = نوع القرص
+info_power_on_hours = ساعات التشغيل
+info_power_cycles = مرات التشغيل
+value_unknown = غير معروف
+drive_ssd = SSD
+drive_unknown = غير معروف
+unit_bytes = بايت
+
+table_nvme_title = معلومات صحة NVMe
+table_ata_title = خصائص SMART
+table_no_nvme = لم يُبلّغ هذا القرص عن سجل صحة NVMe.
+table_no_ata = لم يُبلّغ هذا القرص عن خصائص SMART.
+col_name = الاسم
+col_value = القيمة
+col_id = المعرّف
+col_attribute = الخاصية
+col_worst = الأسوأ
+col_thresh = الحد
+col_raw = الخام
+col_status = الحالة
+
+settings_title = الإعدادات
+back = رجوع →
+custom_theme = سمة مخصصة
+active = مفعّلة
+label_background = الخلفية
+label_surface = السطح
+label_text = النص
+label_accent = اللون المميز
+hex_hint = أدخل الألوان بصيغة hex، مثال: #1e1e2e.
+apply_custom = تطبيق السمة المخصصة
+themes = السمات
+themes_hint = اضغط على سمة لتطبيقها.
+error_invalid_color = {label}: لون hex غير صالح. استخدم #RRGGBB، مثال: #1e1e2e.
+
+reason_no_smart_status = هذا القرص لا يبلّغ عن حالة SMART.
+reason_smart_failed = فشل اختبار الفحص الذاتي العام لصحة SMART.
+reason_nvme_critical_warning = تحذير NVMe الحرج مُفعّل ({warning}).
+reason_attr_threshold = الخاصية {name} (المعرّف {id}) عند حدها أو أقل ({value} <= {threshold}).
+reason_attr_when_failed = الخاصية {name} (المعرّف {id}) تُبلغ: {when_failed}.
+reason_attr_raw = القيمة الخام للخاصية {name} (المعرّف {id}) هي {raw}.
+reason_nvme_media_errors = أخطاء وسائط NVMe المُبلّغ عنها: {errors}.
+reason_nvme_percentage_used = نسبة استخدام NVMe هي {used}%.
+reason_good = نجحت جميع فحوصات SMART.
+
+error_not_installed = smartctl غير مثبّت. ثبّت smartmontools أولًا.
+error_auth_tool_missing = أداة التصريح غير مثبّتة. polkit مطلوب لقراءة الأقراص.
+error_auth_cancelled = أُلغي التصريح أو لم يُمنح.
+error_permission_denied = تم رفض الصلاحية أثناء قراءة بيانات SMART.
+error_unsupported = SMART غير مدعوم على هذا القرص.
+error_scan_failed = تعذّر فحص الأقراص: {detail}
+error_read_failed = تعذّر قراءة بيانات SMART: {detail}
+error_invalid_output = مخرجات smartctl غير متوقعة: {detail}

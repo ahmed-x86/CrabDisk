@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.0
+
+- Added a shared translation base with plain text language files.
+- Added Arabic and German. English is the default.
+- Added RISC-V 64-bit builds.
+- The desktop entry now opens the whole app with polkit.
+
 ## v0.2.0
 
 - CrabDisk opens and works on the desktop: it asks polkit for permission when it starts.

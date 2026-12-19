@@ -1,5 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { Theme } from "../theme/theme.slint";
+import { Strings } from "../strings/strings.slint";
 
 export struct AttributeRow {
     id: string,
@@ -58,7 +59,7 @@ export component AttributeTable inherits Rectangle {
                     Text {
                         width: parent.width;
                         height: parent.height;
-                        text: "Name";
+                        text: Strings.col-name;
                         color: Theme.text-faint;
                         font-size: 0.78rem;
                         font-weight: 600;
@@ -67,7 +68,7 @@ export component AttributeTable inherits Rectangle {
                 }
 
                 Text {
-                    text: "Value";
+                    text: Strings.col-value;
                     color: Theme.text-faint;
                     font-size: 0.78rem;
                     font-weight: 600;
@@ -89,7 +90,7 @@ export component AttributeTable inherits Rectangle {
                 spacing: 8px;
 
                 Text {
-                    text: "ID";
+                    text: Strings.col-id;
                     color: Theme.text-faint;
                     font-size: 0.78rem;
                     font-weight: 600;
@@ -105,7 +106,7 @@ export component AttributeTable inherits Rectangle {
                     Text {
                         width: parent.width;
                         height: parent.height;
-                        text: "Attribute";
+                        text: Strings.col-attribute;
                         color: Theme.text-faint;
                         font-size: 0.78rem;
                         font-weight: 600;
@@ -114,7 +115,7 @@ export component AttributeTable inherits Rectangle {
                 }
 
                 Text {
-                    text: "Value";
+                    text: Strings.col-value;
                     color: Theme.text-faint;
                     font-size: 0.78rem;
                     font-weight: 600;
@@ -124,7 +125,7 @@ export component AttributeTable inherits Rectangle {
                 }
 
                 Text {
-                    text: "Worst";
+                    text: Strings.col-worst;
                     color: Theme.text-faint;
                     font-size: 0.78rem;
                     font-weight: 600;
@@ -134,7 +135,7 @@ export component AttributeTable inherits Rectangle {
                 }
 
                 Text {
-                    text: "Thresh";
+                    text: Strings.col-thresh;
                     color: Theme.text-faint;
                     font-size: 0.78rem;
                     font-weight: 600;
@@ -151,7 +152,7 @@ export component AttributeTable inherits Rectangle {
                     Text {
                         width: parent.width;
                         height: parent.height;
-                        text: "Raw";
+                        text: Strings.col-raw;
                         color: Theme.text-faint;
                         font-size: 0.78rem;
                         font-weight: 600;
@@ -161,7 +162,7 @@ export component AttributeTable inherits Rectangle {
                 }
 
                 Text {
-                    text: "Status";
+                    text: Strings.col-status;
                     color: Theme.text-faint;
                     font-size: 0.78rem;
                     font-weight: 600;
