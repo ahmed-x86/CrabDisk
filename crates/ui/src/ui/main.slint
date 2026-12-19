@@ -42,6 +42,8 @@ export component MainWindow inherits Window {
     in property <bool> custom-active;
     in property <bool> show-custom-error;
     in property <string> custom-error;
+    in property <[string]> language-names;
+    in property <int> selected-language;
 
     callback refresh();
     callback select-disk(int);
@@ -49,6 +51,7 @@ export component MainWindow inherits Window {
     callback close-settings();
     callback select-preset(int);
     callback apply-custom(string, string, string, string);
+    callback select-language(int);
 
     title: "CrabDisk";
     preferred-width: 1040px;
@@ -137,7 +140,10 @@ export component MainWindow inherits Window {
         custom-active: root.custom-active;
         show-custom-error: root.show-custom-error;
         custom-error: root.custom-error;
+        language-names: root.language-names;
+        selected-language: root.selected-language;
         back => { root.close-settings(); }
+        select-language(index) => { root.select-language(index); }
         select-preset(index) => { root.select-preset(index); }
         apply-custom(bg, surface, text, accent) => { root.apply-custom(bg, surface, text, accent); }
     }

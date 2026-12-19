@@ -1,6 +1,7 @@
 # CrabDisk language file: Arabic
 # Direction (RTL/LTR) is a separate setting, not part of this file.
 
+language_name = العربية
 refresh = تحديث
 reading_status = جارٍ القراءة…
 placeholder_scanning = جارٍ فحص الأقراص…
@@ -49,6 +50,8 @@ col_status = الحالة
 
 settings_title = الإعدادات
 back = رجوع →
+language = اللغة
+language_hint = اختر لغة التطبيق.
 custom_theme = سمة مخصصة
 active = مفعّلة
 label_background = الخلفية

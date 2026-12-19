@@ -142,10 +142,13 @@ export component SettingsPage inherits Rectangle {
     in property <bool> custom-active;
     in property <bool> show-custom-error;
     in property <string> custom-error;
+    in property <[string]> language-names;
+    in property <int> selected-language;
 
     callback back();
     callback select-preset(int);
     callback apply-custom(string, string, string, string);
+    callback select-language(int);
 
     background: Theme.window-bg;
 
@@ -196,6 +199,76 @@ export component SettingsPage inherits Rectangle {
 
             Rectangle {
                 horizontal-stretch: 1;
+            }
+        }
+
+        Rectangle {
+            height: language-content.preferred-height;
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            language-content := VerticalLayout {
+                padding-left: 18px;
+                padding-right: 18px;
+                padding-top: 14px;
+                padding-bottom: 14px;
+                spacing: 12px;
+
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    Text {
+                        text: Strings.language;
+                        color: Theme.text;
+                        font-size: 1.05rem;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: Strings.language-hint;
+                        color: Theme.text-faint;
+                        font-size: 0.85rem;
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    for name[index] in root.language-names : Rectangle {
+                        width: 130px;
+                        height: 36px;
+                        border-radius: Theme.small-radius;
+                        background: root.selected-language == index ? Theme.accent : (lang-touch.has-hover ? Theme.surface-hover : Theme.window-bg);
+                        border-width: 1px;
+                        border-color: root.selected-language == index ? Theme.accent : Theme.border;
+
+                        Text {
+                            text: name;
+                            color: root.selected-language == index ? Theme.on-accent : Theme.text;
+                            font-size: 0.9rem;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        lang-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.select-language(index); }
+                        }
+                    }
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                }
             }
         }
 

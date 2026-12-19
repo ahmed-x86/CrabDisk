@@ -1,5 +1,6 @@
 # CrabDisk language file: German
 
+language_name = Deutsch
 refresh = Aktualisieren
 reading_status = Wird gelesen…
 placeholder_scanning = Datenträger werden gesucht…
@@ -48,6 +49,8 @@ col_status = Status
 
 settings_title = Einstellungen
 back = ← Zurück
+language = Sprache
+language_hint = Wähle die Sprache der App.
 custom_theme = Eigenes Design
 active = Aktiv
 label_background = Hintergrund

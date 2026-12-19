@@ -8,7 +8,7 @@
 //! setting that the app can read later.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::RwLock;
 
 include!(concat!(env!("OUT_DIR"), "/locales.rs"));
 
@@ -59,11 +59,25 @@ impl Catalog {
     }
 }
 
-static ACTIVE: OnceLock<Catalog> = OnceLock::new();
+static ACTIVE: RwLock<Option<Catalog>> = RwLock::new(None);
 
 /// Language codes that have a `.txt` file in `locales/`.
 pub fn available() -> Vec<&'static str> {
     LOCALES.iter().map(|(code, _)| *code).collect()
+}
+
+/// Language code and its own name, in `locales/` order (for example `ar`, `العربية`).
+pub fn languages() -> Vec<(&'static str, String)> {
+    LOCALES
+        .iter()
+        .map(|(code, text)| {
+            let name = Catalog::parse(text)
+                .get("language_name")
+                .cloned()
+                .unwrap_or_else(|| code.to_string());
+            (*code, name)
+        })
+        .collect()
 }
 
 /// Turns a locale string like `ar_SA.UTF-8` or `de-DE` into `ar` or `de`.
@@ -118,21 +132,37 @@ fn load(code: &str) -> Catalog {
     }
 }
 
+fn active() -> std::sync::RwLockReadGuard<'static, Option<Catalog>> {
+    ACTIVE.read().unwrap_or_else(|p| p.into_inner())
+}
+
 /// Chooses the active language. Call once at startup.
 pub fn init(locale: &str) {
-    let _ = ACTIVE.set(load(locale));
+    set_language(locale);
+}
+
+/// Changes the active language at run time. Returns the normalized code.
+pub fn set_language(locale: &str) -> String {
+    let catalog = load(locale);
+    let code = catalog.language.clone();
+    let mut guard = ACTIVE.write().unwrap_or_else(|p| p.into_inner());
+    *guard = Some(catalog);
+    code
 }
 
 pub fn language() -> String {
-    ACTIVE
-        .get_or_init(|| load(DEFAULT_LANG))
-        .language()
-        .to_string()
+    match active().as_ref() {
+        Some(catalog) => catalog.language().to_string(),
+        None => DEFAULT_LANG.to_string(),
+    }
 }
 
 /// Text for `key` in the active language.
 pub fn t(key: &str) -> String {
-    ACTIVE.get_or_init(|| load(DEFAULT_LANG)).get(key)
+    match active().as_ref() {
+        Some(catalog) => catalog.get(key),
+        None => load(DEFAULT_LANG).get(key),
+    }
 }
 
 /// Text for `key`, with `{name}` placeholders replaced by the given values.
@@ -168,6 +198,26 @@ mod tests {
         let catalog = load("ar");
         assert_eq!(catalog.language(), "ar");
         assert_ne!(catalog.get("refresh"), "Refresh");
+    }
+
+    #[test]
+    fn set_language_switches_text() {
+        init("en");
+        assert_eq!(t("refresh"), "Refresh");
+        assert_eq!(set_language("ar"), "ar");
+        assert_eq!(language(), "ar");
+        assert_ne!(t("refresh"), "Refresh");
+        init("en");
+        assert_eq!(t("refresh"), "Refresh");
+    }
+
+    #[test]
+    fn every_language_has_a_native_name() {
+        let names = languages();
+        assert_eq!(names.len(), LOCALES.len());
+        assert!(names
+            .iter()
+            .any(|(code, name)| *code == "ar" && name == "العربية"));
     }
 
     #[test]

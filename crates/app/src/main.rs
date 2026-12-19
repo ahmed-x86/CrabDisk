@@ -1,6 +1,8 @@
 mod theme;
 
 use std::cell::RefCell;
+use std::fs;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -25,6 +27,7 @@ struct State {
     disks: Vec<DiskSlot>,
     selected: Option<usize>,
     busy: bool,
+    placeholder_key: &'static str,
 }
 
 impl State {
@@ -33,6 +36,7 @@ impl State {
             disks: Vec::new(),
             selected: None,
             busy: false,
+            placeholder_key: "placeholder_select",
         }
     }
 }
@@ -45,10 +49,60 @@ fn lock(state: &SharedState) -> MutexGuard<'_, State> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+fn language_file() -> Option<PathBuf> {
+    let base = match std::env::var_os("XDG_CONFIG_HOME") {
+        Some(value) if !value.is_empty() => PathBuf::from(value),
+        _ => PathBuf::from(std::env::var_os("HOME")?).join(".config"),
+    };
+    Some(base.join("crabdisk").join("language.txt"))
+}
+
+fn load_saved_language() -> Option<String> {
+    let content = fs::read_to_string(language_file()?).ok()?;
+    let code = content.trim();
+    if i18n::available().contains(&code) {
+        Some(code.to_string())
+    } else {
+        None
+    }
+}
+
+fn save_language(code: &str) {
+    let Some(path) = language_file() else {
+        return;
+    };
+    if let Some(parent) = path.parent() {
+        if let Err(err) = fs::create_dir_all(parent) {
+            eprintln!("crabdisk: could not create config directory: {err}");
+            return;
+        }
+    }
+    if let Err(err) = fs::write(&path, format!("{code}\n")) {
+        eprintln!("crabdisk: could not save language: {err}");
+    }
+}
+
+fn update_language_controls(ui: &MainWindow) {
+    let languages = i18n::languages();
+    let current = i18n::language();
+    let names: Vec<SharedString> = languages
+        .iter()
+        .map(|(_, name)| SharedString::from(name.as_str()))
+        .collect();
+    let selected = languages
+        .iter()
+        .position(|(code, _)| *code == current)
+        .unwrap_or(0) as i32;
+    ui.set_language_names(ModelRc::new(VecModel::from(names)));
+    ui.set_selected_language(selected);
+}
+
 fn main() -> Result<(), slint::PlatformError> {
-    i18n::init(&i18n::detect_from_env());
+    let language = load_saved_language().unwrap_or_else(i18n::detect_from_env);
+    i18n::init(&language);
     let ui = MainWindow::new()?;
     apply_strings(&ui);
+    update_language_controls(&ui);
     let state: SharedState = Arc::new(Mutex::new(State::new()));
 
     let saved_theme = theme::load_saved();
@@ -78,6 +132,7 @@ fn main() -> Result<(), slint::PlatformError> {
             let st = open_theme.borrow();
             ui.set_theme_rows(ModelRc::new(VecModel::from(theme::theme_rows())));
             update_theme_controls(&ui, &st);
+            update_language_controls(&ui);
             ui.set_show_settings(true);
         }
     });
@@ -110,6 +165,27 @@ fn main() -> Result<(), slint::PlatformError> {
         theme::apply(&ui, &base);
         theme::save_preset(preset.name);
         update_theme_controls(&ui, &preset_theme.borrow());
+    });
+
+    let weak = ui.as_weak();
+    let language_state = Arc::clone(&state);
+    ui.on_select_language(move |index| {
+        if index < 0 {
+            return;
+        }
+        let languages = i18n::languages();
+        let Some((code, _)) = languages.get(index as usize) else {
+            return;
+        };
+        let code = *code;
+        i18n::set_language(code);
+        save_language(code);
+        let Some(ui) = weak.upgrade() else {
+            return;
+        };
+        apply_strings(&ui);
+        update_language_controls(&ui);
+        redraw_texts(&ui, &language_state);
     });
 
     let weak = ui.as_weak();
@@ -147,6 +223,21 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.run()
 }
 
+fn redraw_texts(ui: &MainWindow, state: &SharedState) {
+    let disk = {
+        let st = lock(state);
+        st.selected
+            .and_then(|index| st.disks.get(index))
+            .and_then(|slot| slot.disk.clone())
+    };
+    if let Some(disk) = disk {
+        show_disk(ui, &disk);
+    } else if ui.get_show_placeholder() {
+        let key = lock(state).placeholder_key;
+        show_placeholder(ui, &i18n::t(key));
+    }
+}
+
 fn update_theme_controls(ui: &MainWindow, theme_state: &ThemeState) {
     let selected = match theme_state.preset {
         Some(index) => index as i32,
@@ -181,7 +272,7 @@ fn start_refresh(weak: Weak<MainWindow>, state: SharedState) {
     if let Some(ui) = weak.upgrade() {
         show_list(&ui, &lock(&state));
         clear_message(&ui);
-        show_placeholder(&ui, &i18n::t("placeholder_scanning"));
+        set_placeholder(ui.as_weak(), &state, "placeholder_scanning");
     }
 
     let weak_scan = weak;
@@ -206,6 +297,7 @@ fn finish_scan(
                 let mut st = lock(state);
                 st.busy = false;
                 st.selected = None;
+                st.placeholder_key = "placeholder_no_disks";
             }
             show_list(ui, &lock(state));
             show_message(ui, &i18n::t("message_no_disks"));
@@ -227,6 +319,7 @@ fn finish_scan(
                     .unwrap_or(0);
                 st.selected = Some(index);
                 st.busy = true;
+                st.placeholder_key = "placeholder_reading";
                 index
             };
             show_list(ui, &lock(state));
@@ -239,6 +332,7 @@ fn finish_scan(
                 let mut st = lock(state);
                 st.busy = false;
                 st.selected = None;
+                st.placeholder_key = "placeholder_could_not_scan";
             }
             show_list(ui, &lock(state));
             show_message(ui, &error_text(&err));
@@ -280,6 +374,10 @@ fn start_select(weak: Weak<MainWindow>, state: SharedState, index: i32) {
             show_disk(&ui, &disk);
         }
         None => {
+            {
+                let mut st = lock(&state);
+                st.placeholder_key = "placeholder_reading";
+            }
             show_list(&ui, &lock(&state));
             clear_message(&ui);
             show_placeholder(&ui, &i18n::t("placeholder_reading"));
@@ -331,6 +429,7 @@ fn finish_read(
                 let mut st = lock(state);
                 st.busy = false;
                 st.selected = None;
+                st.placeholder_key = "placeholder_select";
             }
             show_list(ui, &lock(state));
             show_message(ui, &error_text(&err));
@@ -353,6 +452,16 @@ fn show_list(ui: &MainWindow, state: &State) {
     ui.set_disks(ModelRc::new(VecModel::from(rows)));
     ui.set_busy(state.busy);
     ui.set_can_refresh(!state.busy);
+}
+
+fn set_placeholder(weak: Weak<MainWindow>, state: &SharedState, key: &'static str) {
+    {
+        let mut st = lock(state);
+        st.placeholder_key = key;
+    }
+    if let Some(ui) = weak.upgrade() {
+        show_placeholder(&ui, &i18n::t(key));
+    }
 }
 
 fn show_placeholder(ui: &MainWindow, text: &str) {
@@ -610,6 +719,8 @@ fn apply_strings(ui: &MainWindow) {
     strings.set_apply_custom(i18n::t("apply_custom").into());
     strings.set_themes(i18n::t("themes").into());
     strings.set_themes_hint(i18n::t("themes_hint").into());
+    strings.set_language(i18n::t("language").into());
+    strings.set_language_hint(i18n::t("language_hint").into());
 }
 
 fn reason_text(reason: &health::Reason) -> String {

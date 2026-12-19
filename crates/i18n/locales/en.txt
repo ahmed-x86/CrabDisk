@@ -2,6 +2,7 @@
 # Format: key = value
 # To add a language, copy this file to <code>.txt and translate the values.
 
+language_name = English
 refresh = Refresh
 reading_status = Reading…
 placeholder_scanning = Scanning disks…
@@ -50,6 +51,8 @@ col_status = Status
 
 settings_title = Settings
 back = ← Back
+language = Language
+language_hint = Choose the app language.
 custom_theme = Custom theme
 active = Active
 label_background = Background
