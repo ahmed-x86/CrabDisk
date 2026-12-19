@@ -5,11 +5,23 @@ A small Linux desktop app in Rust + Slint that shows disk health using `smartctl
 ## Requirements
 
 - `smartmontools` (provides `smartctl`)
-- `polkit` (provides `pkexec`, used only when reading SMART data needs root)
+- `polkit` (provides `pkexec`, used to ask for administrator rights)
 
 On Arch Linux: `sudo pacman -S smartmontools polkit`
 
-The app runs as your normal user. Never start the GUI as root.
+The app runs as your normal user. Never start the GUI as root. When it opens,
+polkit asks for administrator authorization to read SMART data. If you cancel
+the dialog, the window still opens and you can press Refresh to try again.
+
+## Desktop integration
+
+The packages install a desktop entry, an icon and AppStream metadata:
+
+- `/usr/share/applications/io.github.ahmed_x86.CrabDisk.desktop`
+- `/usr/share/icons/hicolor/*/apps/io.github.ahmed_x86.CrabDisk.*`
+- `/usr/share/metainfo/io.github.ahmed_x86.CrabDisk.metainfo.xml`
+
+CrabDisk then appears in the application menu with its own icon.
 
 ## Run
 

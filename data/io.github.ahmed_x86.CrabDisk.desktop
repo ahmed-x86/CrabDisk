@@ -1,0 +1,21 @@
+#!/usr/bin/env xdg-open
+[Desktop Entry]
+# 1.0: the entry only uses keys from the original specification, and older
+# desktop-file-validate releases (e.g. on Ubuntu 22.04) reject 1.5.
+Version=1.0
+Type=Application
+Name=CrabDisk
+Name[ar]=كرابديسك
+GenericName=Disk Health Viewer
+GenericName[ar]=عارض صحة الأقراص
+Comment=Check the health, temperature and SMART attributes of your disks
+Comment[ar]=اعرض صحة أقراصك وحرارتها وخصائص SMART
+Keywords=disk;drive;ssd;hdd;nvme;smart;health;temperature;hardware;
+Keywords[ar]=قرص;أقراص;صحة;حرارة;هارد;تخزين;
+Exec=crabdisk
+TryExec=crabdisk
+Icon=io.github.ahmed_x86.CrabDisk
+Terminal=false
+StartupNotify=false
+StartupWMClass=crabdisk
+Categories=System;Monitor;

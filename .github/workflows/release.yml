@@ -57,6 +57,7 @@ jobs:
           mkdir -p dist "dist/${NAME}"
           cp "target/release/${BIN_NAME}" "dist/${NAME}/"
           cp README.md "dist/${NAME}/"
+          cp -r data "dist/${NAME}/"
           tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
           rm -rf "dist/${NAME}"
 
@@ -64,9 +65,13 @@ jobs:
         run: |
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           DPKG_ARCH="${{ matrix.deb }}"
-          mkdir -p pkg-deb/DEBIAN pkg-deb/usr/bin pkg-deb/usr/share/doc/crabdisk
+          mkdir -p pkg-deb/DEBIAN pkg-deb/usr/bin pkg-deb/usr/share/doc/crabdisk \
+            pkg-deb/usr/share/applications pkg-deb/usr/share/metainfo pkg-deb/usr/share/icons
           install -m755 "target/release/${BIN_NAME}" pkg-deb/usr/bin/
           cp README.md pkg-deb/usr/share/doc/crabdisk/
+          install -m644 data/io.github.ahmed_x86.CrabDisk.desktop pkg-deb/usr/share/applications/
+          install -m644 data/io.github.ahmed_x86.CrabDisk.metainfo.xml pkg-deb/usr/share/metainfo/
+          cp -r data/icons/hicolor pkg-deb/usr/share/icons/
           SIZE=$(du -sk pkg-deb/usr | cut -f1)
           cat > pkg-deb/DEBIAN/control <<EOF
           Package: ${BIN_NAME}
@@ -111,9 +116,13 @@ jobs:
       - name: Package (pacman)
         run: |
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          mkdir -p dist pkg/usr/bin pkg/usr/share/doc/crabdisk
+          mkdir -p dist pkg/usr/bin pkg/usr/share/doc/crabdisk \
+            pkg/usr/share/applications pkg/usr/share/metainfo pkg/usr/share/icons
           install -m755 "target/release/${BIN_NAME}" pkg/usr/bin/
           cp README.md pkg/usr/share/doc/crabdisk/
+          install -m644 data/io.github.ahmed_x86.CrabDisk.desktop pkg/usr/share/applications/
+          install -m644 data/io.github.ahmed_x86.CrabDisk.metainfo.xml pkg/usr/share/metainfo/
+          cp -r data/icons/hicolor pkg/usr/share/icons/
           SIZE=$(du -sb pkg/usr | cut -f1)
           cat > pkg/.PKGINFO <<EOF
           pkgname = ${BIN_NAME}
@@ -130,6 +139,7 @@ jobs:
           depend = fontconfig
           depend = freetype2
           depend = smartmontools
+          depend = hicolor-icon-theme
           optdepend = polkit
           EOF
           (cd pkg && bsdtar -czf .MTREE --format=mtree \
@@ -179,6 +189,10 @@ jobs:
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           mkdir -p dist rpmbuild/SPECS rpmbuild/SOURCES rpmbuild/BUILD rpmbuild/RPMS
           cp "target/release/${BIN_NAME}" "rpmbuild/SOURCES/${BIN_NAME}"
+          mkdir -p "rpmbuild/SOURCES/share/applications" "rpmbuild/SOURCES/share/metainfo" "rpmbuild/SOURCES/share/icons"
+          install -m644 data/io.github.ahmed_x86.CrabDisk.desktop rpmbuild/SOURCES/share/applications/
+          install -m644 data/io.github.ahmed_x86.CrabDisk.metainfo.xml rpmbuild/SOURCES/share/metainfo/
+          cp -r data/icons/hicolor rpmbuild/SOURCES/share/icons/
           cat > rpmbuild/SPECS/crabdisk.spec <<EOF
           %global debug_package %{nil}
           Name: ${BIN_NAME}
@@ -189,6 +203,7 @@ jobs:
           URL: https://github.com/${GITHUB_REPOSITORY}
           Source0: ${BIN_NAME}
           Requires: smartmontools
+          Requires: hicolor-icon-theme
           Recommends: polkit
           %description
           CrabDisk shows the SMART health, temperature and attributes of local
@@ -196,8 +211,12 @@ jobs:
           %prep
           %install
           install -Dm755 %{_sourcedir}/${BIN_NAME} %{buildroot}%{_bindir}/${BIN_NAME}
+          cp -a %{_sourcedir}/share/. %{buildroot}%{_datadir}/
           %files
           %{_bindir}/${BIN_NAME}
+          %{_datadir}/applications/io.github.ahmed_x86.CrabDisk.desktop
+          %{_datadir}/metainfo/io.github.ahmed_x86.CrabDisk.metainfo.xml
+          %{_datadir}/icons/hicolor/*/apps/io.github.ahmed_x86.CrabDisk.*
           EOF
           rpmbuild -bb --define "_topdir $PWD/rpmbuild" rpmbuild/SPECS/crabdisk.spec
           cp rpmbuild/RPMS/*/*.rpm dist/
@@ -245,13 +264,17 @@ jobs:
       - name: Package (xbps)
         run: |
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          mkdir -p dist pkg/usr/bin pkg/usr/share/doc/crabdisk
+          mkdir -p dist pkg/usr/bin pkg/usr/share/doc/crabdisk \
+            pkg/usr/share/applications pkg/usr/share/metainfo pkg/usr/share/icons
           install -m755 "target/release/${BIN_NAME}" pkg/usr/bin/
           cp README.md pkg/usr/share/doc/crabdisk/
+          install -m644 data/io.github.ahmed_x86.CrabDisk.desktop pkg/usr/share/applications/
+          install -m644 data/io.github.ahmed_x86.CrabDisk.metainfo.xml pkg/usr/share/metainfo/
+          cp -r data/icons/hicolor pkg/usr/share/icons/
           (cd pkg && xbps-create -A "${{ matrix.varch }}" -n "${BIN_NAME}-${VERSION}_1" \
             -s "Minimal disk health viewer for Linux" \
             -H "https://github.com/${GITHUB_REPOSITORY}" \
-            -D "smartmontools" -D "fontconfig" -D "glibc" . \
+            -D "smartmontools" -D "fontconfig" -D "hicolor-icon-theme" -D "glibc" . \
             && mv *.xbps ../dist/)
           ls -l dist
 
@@ -294,14 +317,18 @@ jobs:
                 freetype-devel libxkbcommon-devel wayland-devel libX11-devel \
                 libxcb-devel MesaLib-devel &&
               cargo build --release --locked -p app &&
-              mkdir -p pkg/usr/bin pkg/usr/share/doc/crabdisk &&
+              mkdir -p pkg/usr/bin pkg/usr/share/doc/crabdisk \
+                pkg/usr/share/applications pkg/usr/share/metainfo pkg/usr/share/icons &&
               install -m755 target/release/crabdisk pkg/usr/bin/ &&
               cp README.md pkg/usr/share/doc/crabdisk/ &&
+              install -m644 data/io.github.ahmed_x86.CrabDisk.desktop pkg/usr/share/applications/ &&
+              install -m644 data/io.github.ahmed_x86.CrabDisk.metainfo.xml pkg/usr/share/metainfo/ &&
+              cp -r data/icons/hicolor pkg/usr/share/icons/ &&
               cd pkg &&
               xbps-create -A "${VARCH}" -n "crabdisk-${VERSION}_1" \
                 -s "Minimal disk health viewer for Linux" \
                 -H "https://github.com/${REPO}" \
-                -D smartmontools -D fontconfig -D musl . &&
+                -D smartmontools -D fontconfig -D hicolor-icon-theme -D musl . &&
               mv *.xbps ../dist/
             '
 

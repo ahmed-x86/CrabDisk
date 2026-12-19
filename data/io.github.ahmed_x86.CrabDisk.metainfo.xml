@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ahmed_x86.CrabDisk</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>CrabDisk</name>
+  <name xml:lang="ar">كرابديسك</name>
+  <summary>Check the health, temperature and SMART attributes of your disks</summary>
+  <summary xml:lang="ar">اعرض صحة أقراصك وحرارتها وخصائص SMART</summary>
+
+  <developer id="io.github.ahmed-x86">
+    <name>ahmed-x86</name>
+  </developer>
+
+  <description>
+    <p>
+      CrabDisk is a small Linux desktop app that shows disk health using
+      smartctl. It reads the SMART status, temperature, model, serial number
+      and attributes of local disks, and asks for administrator rights through
+      polkit when it starts.
+    </p>
+    <p xml:lang="ar">
+      «كرابديسك» تطبيق سطح مكتب صغير على لينكس يعرض صحة الأقراص عبر smartctl.
+      يقرأ حالة SMART والحرارة والطراز والرقم التسلسلي والخصائص، ويطلب صلاحيات
+      المدير عبر polkit عند التشغيل.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.ahmed_x86.CrabDisk.desktop</launchable>
+  <url type="homepage">https://github.com/ahmed-x86/CrabDisk</url>
+  <url type="bugtracker">https://github.com/ahmed-x86/CrabDisk/issues</url>
+  <icon type="stock">io.github.ahmed_x86.CrabDisk</icon>
+
+  <provides>
+    <binary>crabdisk</binary>
+  </provides>
+
+  <categories>
+    <category>System</category>
+    <category>Monitor</category>
+  </categories>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.2.0" date="2026-12-19">
+      <description>
+        <p>Desktop integration: application menu entry, icon and app metadata. CrabDisk asks for polkit authorization when it opens.</p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-12-17">
+      <description>
+        <p>First release: disk list, health status, SMART attributes and themes.</p>
+      </description>
+    </release>
+  </releases>
+</component>

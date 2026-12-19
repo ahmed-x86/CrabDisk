@@ -183,7 +183,7 @@ fn start_refresh(weak: Weak<MainWindow>, state: SharedState) {
     let weak_scan = weak;
     let state_scan = Arc::clone(&state);
     std::thread::spawn(move || {
-        let result = smartctl::scan();
+        let result = smartctl::scan_elevated();
         let _ = weak_scan.upgrade_in_event_loop(move |ui| {
             finish_scan(&ui, &state_scan, result, previous_device);
         });
